@@ -1,0 +1,47 @@
+# SearXNG for the ticket agent's web fallback. SearXNG is free, open source (AGPL-3.0) and
+# self-hosted: no account, no API key, no per-query cost. It runs on this PC only (127.0.0.1)
+# and the agent calls its JSON API. Started by scripts/start-local.ps1 (or scripts/searxng.ps1).
+use_default_settings:
+  engines:
+    # Keyless web engines only; everything else in SearXNG's default list is left out.
+    keep_only:
+      - duckduckgo
+      - startpage
+      - mojeek
+      - wikipedia
+
+general:
+  instance_name: "INK ticket agent search"
+  enable_metrics: false
+
+server:
+  bind_address: "127.0.0.1"
+  port: 8888
+  # Only reachable from this machine, so a fixed key is fine. Override with SEARXNG_SECRET.
+  secret_key: "ink-ticket-agent-local-only"
+  limiter: false
+  public_instance: false
+  image_proxy: false
+
+search:
+  safe_search: 1
+  autocomplete: ""
+  default_lang: "en"
+  # json is required for the agent's API calls
+  formats:
+    - html
+    - json
+
+outgoing:
+  request_timeout: 6.0
+  max_request_timeout: 10.0
+
+# Bing and Brave returned unrelated or broken links for SAP queries and Google blocks
+# automated searches, so they are not used.
+engines:
+  - name: duckduckgo
+    disabled: false
+  - name: startpage
+    disabled: false
+  - name: mojeek
+    disabled: false

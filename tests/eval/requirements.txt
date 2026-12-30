@@ -1,0 +1,5 @@
+# Python evaluation tools for the ticket triage agent (Python 3.10+)
+ragas==0.4.4
+psycopg[binary]==3.3.10
+python-dotenv>=1.0
+requests>=2.31

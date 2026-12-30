@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SAP Ticket Triage &amp; Resolution Agent: Technical Report</title>
+<!-- Source of docs/SAP-Ticket-Triage-Agent-Technical-Report.pdf. Rebuild the PDF with: npm run report -->
+<style>
+@page{size:A4;margin:20mm 20mm 22mm;
+  @bottom-left{content:"SAP Ticket Triage and Resolution Agent · Technical Report v2.0";font:8pt Cambria,Georgia,serif;color:#7a776c}
+  @bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt Cambria,Georgia,serif;color:#7a776c}}
+@page title{@bottom-left{content:none}@bottom-right{content:none}}
+:root{--ink:#1f2a2a;--mute:#6b685e;--rule:#cfc8b8;--teal:#2a6b62;--cream:#f7f3ea}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;color:var(--ink);font:10.2pt/1.52 Cambria,Georgia,"Times New Roman",serif;text-align:justify;hyphens:auto}
+h1,h2,h3{font-family:Cambria,Georgia,serif;line-height:1.2;margin:0;text-align:left}
+h2{font-size:15pt;margin:9mm 0 3mm;padding-bottom:1.6mm;border-bottom:.6pt solid var(--ink);break-after:avoid}
+h2.page{break-before:page;margin-top:0}
+h3{font-size:11pt;margin:5mm 0 1.6mm;break-after:avoid}
+h2 .n,h3 .n{display:inline-block;min-width:9mm}
+p{margin:0 0 2.4mm}
+ul,ol{margin:0 0 2.8mm;padding-left:6mm}li{margin:0 0 1mm}
+code{font:8.6pt Consolas,"Cascadia Mono",monospace;color:#24403c}
+table{width:100%;border-collapse:collapse;margin:2mm 0 4mm;font-size:9.1pt;line-height:1.42;text-align:left;border-top:.8pt solid var(--ink);border-bottom:.8pt solid var(--ink)}
+th{text-align:left;font-weight:700;padding:1.6mm 2.2mm;border-bottom:.5pt solid var(--ink)}
+td{padding:1.5mm 2.2mm;border-bottom:.3pt solid #e1dccf;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr{break-inside:avoid}
+td:first-child{width:26%}
+caption{caption-side:top;text-align:left;font-size:9pt;color:var(--mute);padding-bottom:1.4mm}
+pre{font:8.4pt/1.45 Consolas,"Cascadia Mono",monospace;background:var(--cream);border-left:2px solid var(--rule);padding:2.5mm 4mm;margin:2mm 0 3.5mm;white-space:pre-wrap;break-inside:avoid;text-align:left}
+figure{margin:3mm 0 5mm;break-inside:avoid;background:var(--cream);border-radius:3mm;padding:4mm 4mm 3mm}
+figcaption{font-size:8.8pt;color:var(--mute);margin-top:2mm;text-align:left;font-style:italic}
+svg.fig{width:100%;height:auto;display:block}
+svg .m{font:11px Consolas,"Cascadia Mono",monospace;fill:#2a6b62}
+svg .mx{font:10.5px Consolas,"Cascadia Mono",monospace;fill:#9b3a2c}
+svg .b{font:600 13.5px "Segoe UI",system-ui,sans-serif;fill:#1f2a2a}
+svg .s{font:italic 11.5px "Segoe UI",system-ui,sans-serif;fill:#6b685e}
+svg .fl{font:12px Consolas,"Cascadia Mono",monospace;fill:#2a6b62;letter-spacing:.04em}
+svg .fn{font:10.5px Consolas,"Cascadia Mono",monospace;fill:#8a8576}
+svg .fr{fill:none;stroke:#cbbf9f;stroke-width:1.2;stroke-dasharray:6 5}
+svg .fr2{fill:none;stroke:#cbbf9f;stroke-width:1;stroke-dasharray:3 4}
+svg .sep{fill:none;stroke:#cbbf9f;stroke-width:1;stroke-dasharray:3 4}
+svg .ar{fill:none;stroke:#1f2a2a;stroke-width:1.5;stroke-linecap:round}
+svg .ar.da{stroke-dasharray:5 5}
+.formula{text-align:center;font:9.4pt Consolas,monospace;margin:2mm 0 3.5mm}
+/* Title page */
+.title{page:title;height:253mm;display:flex;flex-direction:column;text-align:left}
+.title img{width:44mm}
+.title .kind{margin-top:52mm;font:600 9pt "Segoe UI",system-ui,sans-serif;letter-spacing:.32em;color:var(--teal)}
+.title h1{font-size:30pt;line-height:1.12;margin:5mm 0 5mm;font-weight:700}
+.title .sub{font-size:12.5pt;color:#3d4a48;max-width:140mm;line-height:1.45}
+.title .meta{margin-top:auto;border-top:.6pt solid var(--ink);padding-top:4mm;display:grid;grid-template-columns:34mm 1fr;gap:1.4mm 4mm;font-size:9.6pt}
+.title .meta dt{color:var(--mute)}.title .meta dd{margin:0}
+.abstract{margin:0 0 6mm}
+.abstract h2{border:none;margin:0 0 2mm;padding:0;font-size:12pt}
+.toc{font-size:10pt;margin-top:2mm}
+.toc div{display:flex;gap:3mm;padding:.9mm 0;border-bottom:.3pt dotted #bdb6a5}
+.toc span{min-width:8mm}
+.refs p{text-align:left;padding-left:8mm;text-indent:-8mm;font-size:9.3pt;margin-bottom:1.8mm}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1.5 1.5L8 5 1.5 8.5" fill="none" stroke="#1f2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<symbol id="i-doc" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5h17l9 9v29H12z" fill="#fff"/><path d="M29 5v9h9M17 22h15M17 28h15M17 34h10"/></g></symbol>
+<symbol id="i-image" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="9" width="36" height="30" rx="3" fill="#fff"/><circle cx="16" cy="19" r="3.5" fill="#d6e7e1"/><path d="M8 35l11-10 8 7 5-4 8 7"/></g></symbol>
+<symbol id="i-mic" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="5" width="12" height="22" rx="6" fill="#d6e7e1"/><path d="M11 22a13 13 0 0 0 26 0M24 35v7M17 42h14"/></g></symbol>
+<symbol id="i-person" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="15" r="8" fill="#fff"/><path d="M8 43c1-10 7-15 16-15s15 5 16 15"/></g></symbol>
+<symbol id="i-qbubble" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h32a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H22l-9 8v-8H8a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z" fill="#fff"/><path d="M19.5 16.5a4.5 4.5 0 1 1 6.5 4c-1.5.8-2 1.6-2 3"/><circle cx="24" cy="28" r="1.3" fill="#1f2a2a" stroke="none"/></g></symbol>
+<symbol id="i-shield" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4l16 6v12c0 10-7 18-16 22C15 40 8 32 8 22V10z" fill="#d6e7e1"/><path d="M17 23l5 5 9-10"/></g></symbol>
+<symbol id="i-db" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10v28c0 2.8 6.7 5 15 5s15-2.2 15-5V10" fill="#fff"/><ellipse cx="24" cy="10" rx="15" ry="5" fill="#d6e7e1"/><path d="M9 24c0 2.8 6.7 5 15 5s15-2.2 15-5"/></g></symbol>
+<symbol id="i-search" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="20" r="12" fill="#fff"/><path d="M29 29l12 12"/><path d="M14 18a7 7 0 0 1 6-5"/></g></symbol>
+<symbol id="i-funnel" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h36L28 25v13l-8 5V25z" fill="#fff"/><path d="M12 14h24"/></g></symbol>
+<symbol id="i-chip" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="12" width="24" height="24" rx="3" fill="#d6e7e1"/><rect x="19" y="19" width="10" height="10" rx="1" fill="#fff"/><path d="M18 6v6M24 6v6M30 6v6M18 36v6M24 36v6M30 36v6M6 18h6M6 24h6M6 30h6M36 18h6M36 24h6M36 30h6"/></g></symbol>
+<symbol id="i-pencil" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 38l3-10L32 9l7 7-19 19z" fill="#fff"/><path d="M28 13l7 7M13 28l7 7"/><path d="M6 43h18"/></g></symbol>
+<symbol id="i-browser" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="38" height="32" rx="3" fill="#fff"/><path d="M5 16h38M12 25h16M12 31h24"/><circle cx="10" cy="12" r="1" fill="#1f2a2a"/><circle cx="14" cy="12" r="1" fill="#1f2a2a"/></g></symbol>
+<symbol id="i-server" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="7" width="32" height="14" rx="2" fill="#fff"/><rect x="8" y="27" width="32" height="14" rx="2" fill="#fff"/><path d="M22 14h12M22 34h12"/><circle cx="15" cy="14" r="1.6" fill="#d6e7e1"/><circle cx="15" cy="34" r="1.6" fill="#d6e7e1"/></g></symbol>
+<symbol id="i-cog" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/><circle cx="24" cy="24" r="11" fill="#d6e7e1"/><circle cx="24" cy="24" r="4.5" fill="#fff"/></g></symbol>
+<symbol id="i-globe" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="17" fill="#fff"/><ellipse cx="24" cy="24" rx="7.5" ry="17"/><path d="M7 24h34M10 15h28M10 33h28"/></g></symbol>
+<symbol id="i-check" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="8" width="28" height="35" rx="3" fill="#fff"/><rect x="18" y="5" width="12" height="6" rx="2" fill="#d6e7e1"/><path d="M15 22l3 3 5-6M27 22h6M15 33l3 3 5-6M27 33h6"/></g></symbol>
+<symbol id="i-tag" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 24V8h16l20 20-14 14z" fill="#fff"/><circle cx="14" cy="16" r="3" fill="#d6e7e1"/></g></symbol>
+<symbol id="i-fuse" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14c0 8 8 10 20 10M12 34c0-8 8-10 20-10"/><circle cx="12" cy="10" r="4" fill="#fff"/><circle cx="12" cy="38" r="4" fill="#fff"/><circle cx="36" cy="24" r="4.5" fill="#d6e7e1"/></g></symbol>
+<symbol id="i-rank" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12h22M19 24h22M19 36h15"/><circle cx="10" cy="12" r="3.2" fill="#1f2a2a" stroke="none"/><circle cx="10" cy="24" r="3.2" fill="#d6e7e1"/><circle cx="10" cy="36" r="3.2" fill="#fff"/></g></symbol>
+<symbol id="i-admin" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="15" r="7" fill="#fff"/><path d="M6 42c1-9 6-13 14-13 4 0 7 1 9 3"/><circle cx="35" cy="34" r="8" fill="#d6e7e1"/><path d="M31 34l3 3 5-5"/></g></symbol>
+<symbol id="i-chart" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="38" height="34" rx="3" fill="#fff"/><path d="M10 31l8-9 7 5 12-14"/><path d="M10 36h28" stroke-dasharray="2 3"/></g></symbol>
+<symbol id="i-cycle" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M38 20a15 15 0 0 0-27-5M10 28a15 15 0 0 0 27 5"/><path d="M11 7v8h8M37 41v-8h-8"/></g></symbol>
+<symbol id="i-box" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="9" width="34" height="9" rx="1.5" fill="#d6e7e1"/><path d="M10 18v22h28V18" fill="#fff"/><path d="M20 26h8"/></g></symbol>
+<symbol id="i-lock" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><rect x="10" y="21" width="28" height="21" rx="3" fill="#d6e7e1"/><path d="M24 29v5"/></g></symbol>
+<symbol id="i-tree" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12l-6 9M27 12l6 9M11 27l-2 9M15 27l3 9M33 27l-2 9M37 27l2 9"/><circle cx="24" cy="9" r="4" fill="#d6e7e1"/><circle cx="13" cy="24" r="4" fill="#fff"/><circle cx="35" cy="24" r="4" fill="#fff"/><circle cx="8" cy="39" r="3.5" fill="#fff"/><circle cx="19" cy="39" r="3.5" fill="#fff"/><circle cx="30" cy="39" r="3.5" fill="#fff"/><circle cx="40" cy="39" r="3.5" fill="#fff"/></g></symbol>
+<symbol id="i-vec" viewBox="0 0 48 48"><g fill="none" stroke="#1f2a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="3" fill="#fff"/><text x="24" y="21.5" font-family="Consolas,monospace" font-size="8.6" text-anchor="middle" fill="#2a6b62" stroke="none">[0.12,</text><text x="24" y="32.5" font-family="Consolas,monospace" font-size="8.6" text-anchor="middle" fill="#2a6b62" stroke="none">-0.48…]</text></g></symbol>
+</defs></svg>
+
+<div class="title">
+  <img src="../frontend/assets/ink-business-solutions.png" alt="INK Business Solutions">
+  <div class="kind">TECHNICAL REPORT</div>
+  <h1>SAP Ticket Triage and<br>Resolution Agent</h1>
+  <div class="sub">Design and implementation of a locally hosted, retrieval-augmented support agent for SAP SuccessFactors</div>
+  <dl class="meta">
+    <dt>Version</dt><dd>2.0</dd>
+    <dt>Date</dt><dd>23 December 2026</dd>
+    <dt>Organisation</dt><dd>INK Business Solutions</dd>
+    <dt>Supersedes</dt><dd>Version 1.0, 21 December 2026</dd>
+  </dl>
+</div>
+
+<h2 class="page" style="border:none;padding:0;margin-bottom:2mm;font-size:12pt">Abstract</h2>
+<p>This report describes the design and implementation of the SAP Ticket Triage and Resolution Agent, a retrieval-augmented generation (RAG) system [10] for first-line SAP SuccessFactors support that runs entirely on one machine. Each incoming ticket is screened by a trained classifier, matched against a knowledge base of solved cases with a hybrid keyword and vector search, and answered by a small local language model (Qwen 2.5, 1.5 billion parameters) that may only use the retrieved cases and must cite them. Deterministic checks verify every citation and step before the ticket is auto-resolved, sent for agent review or escalated to L2. When the knowledge base has no answer, the agent falls back to official SAP documentation found through a self-hosted metasearch engine. New knowledge enters only through a verified import path that ends with administrator approval, and the safety classifier is retrained under supervision, using a frozen holdout and a review queue in which every label is set by an administrator.</p>
+
+<h3 style="margin-top:7mm">Document history</h3>
+<table>
+<thead><tr><th style="width:12%">Version</th><th style="width:20%">Date</th><th>Changes</th></tr></thead>
+<tbody>
+<tr><td style="width:12%">1.0</td><td>21 December 2026</td><td>First issue.</td></tr>
+<tr><td style="width:12%">2.0</td><td>23 December 2026</td><td>New Section 4 (ticket input from screenshots and speech) and Section 7 (supervised learning for Gate 1: frozen holdout, review queue, administrator labels from the ticket history, pass-rate monitor). Section 15 updated for Magic import and its URL fetcher, Section 16 for the three roles and knowledge-base access, Section 17 for the progress bar, agent figure and Gate 1 panels, Sections 18 and 19 for the new tables and settings. Figures redrawn.</td></tr>
+</tbody></table>
+
+<h3 style="margin-top:7mm">Conventions</h3>
+<p>File names, identifiers and API routes are set in <code>monospace</code>. Settings named in capitals (for example <code>GATE1_HOLDOUT_PCT</code>) are environment variables read from <code>.env</code>; the defaults given are those shipped in <code>.env.example</code>. Numbers in square brackets refer to the references at the end of the report.</p>
+
+<h2 class="page">Contents</h2>
+<div class="toc">
+  <div><span>1</span>Introduction</div><div><span>2</span>System architecture</div><div><span>3</span>Technology stack</div>
+  <div><span>4</span>Ticket input</div><div><span>5</span>Resolution pipeline</div><div><span>6</span>Gate 1: ticket screening</div>
+  <div><span>7</span>Gate 1: supervised learning from use</div><div><span>8</span>Clarifying questions and query rewriting</div>
+  <div><span>9</span>Hybrid retrieval</div><div><span>10</span>Gate 2: triage and routing</div><div><span>11</span>Gate 3: evidence relevance</div>
+  <div><span>12</span>Grounded answer generation</div><div><span>13</span>Verification and decision</div><div><span>14</span>SAP web search fallback</div>
+  <div><span>15</span>Knowledge-base management and Gate 4</div><div><span>16</span>Accounts, roles and security</div><div><span>17</span>Frontend</div>
+  <div><span>18</span>Data model and persistence</div><div><span>19</span>Runtime and operations</div><div><span>20</span>Installer and packaging</div>
+  <div><span>21</span>Evaluation and testing</div><div><span>22</span>Limitations, further work and conclusion</div><div><span></span>References</div>
+</div>
+
+<h2 class="page"><span class="n">1</span>Introduction</h2>
+<h3><span class="n">1.1</span>Purpose and scope</h3>
+<p>First-line support for SAP SuccessFactors receives a steady volume of tickets that repeat problems already solved elsewhere: a leave request stuck in approval, a permission missing from a role, a new hire who does not appear in Employee Central. The agent described in this report takes such a ticket, finds the closest solved cases and drafts a resolution that a support agent can send, check or escalate.</p>
+<p>The system covers Employee Central, Time Off, Recruiting, Onboarding, Learning, Performance, Compensation and role-based permissions. Its knowledge base starts with 500 curated cases in 10 issue areas, each linked to an SAP Knowledge Base Article (KBA), and grows through imports that an administrator approves. Sections 2 to 5 describe the architecture and the overall flow, Sections 6 to 14 the individual stages, Section 15 knowledge management, Sections 16 to 20 security, frontend, data and operations, Section 21 evaluation, and Section 22 the known limitations.</p>
+<h3><span class="n">1.2</span>Outcomes</h3>
+<p>Every ticket ends in one of five states. An <i>auto-resolved</i> ticket has a reply that is fully supported by the knowledge base; the reply is still sent by a person, never by the system. A ticket marked <i>needs agent review</i> has a usable draft that failed at least one check. An <i>escalated</i> ticket goes to L2 because no relevant case or documentation was found. A <i>blocked</i> ticket was classified as unsafe and nothing was searched or generated for it. A <i>rejected</i> ticket contained no recognisable request; it is not written to the ticket history.</p>
+<h3><span class="n">1.3</span>Design approach</h3>
+<p>Four decisions shape the design. The language model is used only to read and rewrite evidence it is given; it never answers from its own knowledge, and each claim in an answer must carry a case ID or a URL. Checks are layered: four gates, a verifier and a final import check each target a different failure, and each can lower an outcome but none can raise it. Decisions rest on code rather than on the model: thresholds, lexical support scores and similarity checks are deterministic, and the model's self-reported confidence can lower a decision but cannot raise it on its own. Finally, all inference runs on the host, including the language model, embeddings, classifier, OCR and speech recognition. Ticket text leaves the machine only as SAP-scoped search queries, and only when the web fallback is enabled.</p>
+<p>Two further rules come from the support setting. Every stage has a fallback, so a rate limit, a model failure or a missing search engine degrades the result instead of stopping it, and the user is told what happened. People remain responsible for what leaves the service desk: replies are drafted but not sent, knowledge-base changes need administrator approval, new accounts must be verified, and nothing from live use trains the classifier until an administrator has labelled it.</p>
+
+<h2 class="page"><span class="n">2</span>System architecture</h2>
+<p>The system consists of a small number of local processes (Figure 1). A single Node.js server hosts both the web frontend and the JSON API and coordinates a Python classifier worker, a PostgreSQL-compatible vector database, the Ollama inference server and an optional SearXNG metasearch instance.</p>
+<figure><svg viewBox="0 0 760 612" class="fig" role="img" aria-label="Figure 1. Process architecture. Everything apart from the public SAP sources runs on the host machine."><rect x="10" y="10" width="740" height="170" rx="10" class="fr"/><text x="26" y="32" class="fl" text-anchor="start">1 · CLIENT</text><text x="734" y="32" class="fn" text-anchor="end">any browser on this PC or the office network</text><use href="#i-person" x="88" y="50" width="44" height="44"/><text x="110" y="110" class="m" text-anchor="middle">user · manager · admin</text><text x="110" y="129" class="b" text-anchor="middle">staff member</text><text x="110" y="146" class="s" text-anchor="middle">raises tickets, imports</text><text x="110" y="160" class="s" text-anchor="middle">cases, reviews drafts</text><path d="M150 72 H 334" class="ar" marker-end="url(#ah)"/><use href="#i-browser" x="358" y="50" width="44" height="44"/><text x="380" y="110" class="m" text-anchor="middle">Next.js 16 · React 19</text><text x="380" y="129" class="b" text-anchor="middle">web frontend</text><text x="380" y="146" class="s" text-anchor="middle">ticket flow, knowledge base,</text><text x="380" y="160" class="s" text-anchor="middle">imports, history, admin</text><use href="#i-browser" x="608" y="50" width="44" height="44"/><text x="630" y="110" class="m" text-anchor="middle">/fallback/</text><text x="630" y="129" class="b" text-anchor="middle">classic HTML page</text><text x="630" y="146" class="s" text-anchor="middle">same API, no build step</text><path d="M380 184 V 212" class="ar" marker-end="url(#ah)"/><text x="392" y="202" class="fn" text-anchor="start">JSON API · signed session cookie</text><rect x="10" y="215" width="740" height="175" rx="10" class="fr"/><text x="26" y="237" class="fl" text-anchor="start">2 · APPLICATION HOST</text><text x="734" y="237" class="fn" text-anchor="end">one machine, all processes local</text><use href="#i-server" x="83" y="255" width="44" height="44"/><text x="105" y="315" class="m" text-anchor="middle">backend/server.js · Node.js 22</text><text x="105" y="334" class="b" text-anchor="middle">web and API server</text><text x="105" y="351" class="s" text-anchor="middle">sign-in, roles, rate limits,</text><text x="105" y="365" class="s" text-anchor="middle">pipeline, imports, approvals</text><path d="M140 277 H 256" class="ar" marker-end="url(#ah)"/><use href="#i-cog" x="268" y="255" width="44" height="44"/><text x="290" y="315" class="m" text-anchor="middle">predict.py · CatBoost</text><text x="290" y="334" class="b" text-anchor="middle">Gate 1 worker</text><text x="290" y="351" class="s" text-anchor="middle">JSON lines over stdio,</text><text x="290" y="365" class="s" text-anchor="middle">reloads a retrained model</text><use href="#i-chip" x="453" y="255" width="44" height="44"/><text x="475" y="315" class="m" text-anchor="middle">transformers.js · tesseract.js</text><text x="475" y="334" class="b" text-anchor="middle">in-process engines</text><text x="475" y="351" class="s" text-anchor="middle">BGE embeddings, BM25 index,</text><text x="475" y="365" class="s" text-anchor="middle">OCR and speech recognition</text><use href="#i-cycle" x="638" y="255" width="44" height="44"/><text x="660" y="315" class="m" text-anchor="middle">train.py --guard</text><text x="660" y="334" class="b" text-anchor="middle">Gate 1 retraining</text><text x="660" y="351" class="s" text-anchor="middle">in the background, kept</text><text x="660" y="365" class="s" text-anchor="middle">only if it is no worse</text><path d="M380 394 V 422" class="ar" marker-end="url(#ah)"/><text x="392" y="412" class="fn" text-anchor="start">SQL and HTTP on loopback</text><rect x="10" y="425" width="740" height="177" rx="10" class="fr"/><text x="26" y="447" class="fl" text-anchor="start">3 · MODELS AND DATA</text><use href="#i-db" x="73" y="465" width="44" height="44"/><text x="95" y="525" class="m" text-anchor="middle">PGlite + pgvector</text><text x="95" y="544" class="b" text-anchor="middle">database</text><text x="95" y="561" class="s" text-anchor="middle">cases and vectors, tickets,</text><text x="95" y="575" class="s" text-anchor="middle">users, Gate 1 queue</text><use href="#i-chip" x="258" y="465" width="44" height="44"/><text x="280" y="525" class="m" text-anchor="middle">Ollama · Qwen 2.5 1.5B</text><text x="280" y="544" class="b" text-anchor="middle">language model</text><text x="280" y="561" class="s" text-anchor="middle">JSON schema output,</text><text x="280" y="575" class="s" text-anchor="middle">temperature 0</text><use href="#i-search" x="443" y="465" width="44" height="44"/><text x="465" y="525" class="m" text-anchor="middle">SearXNG (optional)</text><text x="465" y="544" class="b" text-anchor="middle">metasearch</text><text x="465" y="561" class="s" text-anchor="middle">keyless engines,</text><text x="465" y="575" class="s" text-anchor="middle">bound to loopback</text><path d="M560 445 V 588" class="sep"/><text x="572" y="449" class="fn" text-anchor="start">outside the machine</text><use href="#i-globe" x="638" y="465" width="44" height="44"/><text x="660" y="525" class="m" text-anchor="middle">public web</text><text x="660" y="544" class="b" text-anchor="middle">SAP sources</text><text x="660" y="561" class="s" text-anchor="middle">KBAs, help.sap.com,</text><text x="660" y="575" class="s" text-anchor="middle">SAP Community</text></svg><figcaption>Figure 1. Process architecture. Everything apart from the public SAP sources runs on the host machine.</figcaption></figure>
+<h3><span class="n">2.1</span>Components</h3>
+<table>
+<thead><tr><th>Component</th><th>Responsibility</th></tr></thead>
+<tbody>
+<tr><td>Node.js server</td><td>One HTTP server for pages and API. It authenticates every request, enforces roles and same-origin rules on writes, and applies per-user rate limits to the expensive endpoints. It runs the ticket pipeline, builds all prompts (so the browser can refer to cases only by ID), and handles import review, approvals, Gate 1 retraining and the Gate 1 review queue.</td></tr>
+<tr><td>Shared engine (<code>backend/src/engine.js</code>)</td><td>A module used unchanged in Node and in the browser: tokenizer, SAP synonym map, BM25 scoring, rank fusion, step splitting and the citation verifier. Because the browser has the same engine, it can fall back to local keyword search when the server rate-limits it.</td></tr>
+<tr><td>Gate modules</td><td>Gate 1 (classification, Python worker), Gate 2 (triage and routing), Gate 3 (evidence relevance) and Gate 4 (knowledge-base verification), each a separate module with a narrow interface.</td></tr>
+<tr><td>Gate 1 worker</td><td>A long-lived Python process started on the first ticket. It exchanges JSON lines with request IDs over stdin and stdout, has a timeout watchdog and a queue limit, and fails closed (HTTP 503) when unavailable.</td></tr>
+<tr><td>Gate 1 learning</td><td><code>backend/src/gate1-train.js</code> runs guarded background retrains; <code>backend/src/gate1-feedback.js</code> keeps the review queue and the pass-rate monitor (Section 7).</td></tr>
+<tr><td>Database</td><td>PostgreSQL with pgvector: cases with embeddings under an HNSW cosine index, categories, the ticket log, user accounts, the Gate 1 review queue and daily decision counts, and evaluation runs. On a workstation it runs as PGlite (Postgres compiled to WebAssembly) behind a Postgres wire-protocol socket, so neither Docker nor a system install is needed.</td></tr>
+<tr><td>Ollama</td><td>Serves Qwen 2.5 with output constrained to a JSON schema. The same model handles rewriting, clarifying questions, generation, web answers, screenshot and voice drafting, case drafting, verification and area naming.</td></tr>
+<tr><td>SearXNG</td><td>A self-hosted metasearch engine on loopback, configured with keyless engines only. It is used for the SAP documentation fallback and is optional.</td></tr>
+<tr><td>Frontends</td><td>A Next.js App Router frontend, and the original HTML interface under <code>/fallback/</code>. Both use the same API.</td></tr>
+</tbody></table>
+<h3><span class="n">2.2</span>Request lifecycle</h3>
+<ol>
+<li>A screenshot or recording, if given, is read on the server (<code>/api/ocr</code>, <code>/api/voice</code>) into a draft ticket that the person confirms.</li>
+<li>The browser posts the ticket to <code>/api/clarify</code>. The server runs Gate 1 and returns a block, follow-up questions or permission to continue.</li>
+<li>The browser requests reformulations from <code>/api/rewrite</code>, then the fused top cases and triage from <code>/api/retrieve</code>.</li>
+<li><code>/api/generate</code> loads those cases by ID from the database and returns a structured, cited answer.</li>
+<li>The browser runs the verifier, computes the final confidence and decision, shows the result and logs the ticket through <code>/api/tickets</code>.</li>
+<li>If the knowledge base cannot answer, the browser calls <code>/api/web-answer</code> for the SAP documentation fallback.</li>
+</ol>
+
+<h2 class="page"><span class="n">3</span>Technology stack</h2>
+<table>
+<thead><tr><th>Layer</th><th style="width:27%">Technology</th><th>Reason for the choice</th></tr></thead>
+<tbody>
+<tr><td style="width:17%">Language model</td><td>Qwen 2.5 1.5B [7] on Ollama</td><td>Small enough for laptops without a GPU, with reliable instruction following and JSON output and open weights. Ollama provides schema-constrained decoding, temperature 0 and an 8K context.</td></tr>
+<tr><td>Embeddings</td><td>BGE-small-en v1.5 [4] (ONNX, quantized) via transformers.js</td><td>Good retrieval quality for its size under an MIT licence, running inside Node without Python. CLS pooling and the query prefix follow the model's training recipe.</td></tr>
+<tr><td>Vector store</td><td>PostgreSQL + pgvector, HNSW [5] cosine index</td><td>One database for vectors, relational data, users, logs and the Gate 1 queue, in standard SQL that ports to managed Postgres.</td></tr>
+<tr><td>Embedded database</td><td>PGlite + pglite-socket</td><td>Postgres semantics with pgvector, without Docker or administrator rights. The app connects with the normal <code>pg</code> driver over a local socket.</td></tr>
+<tr><td>Keyword search</td><td>BM25 [1], in memory</td><td>Field-weighted scoring with an SAP synonym map and an issue-area prior, shared with the browser for offline fallback.</td></tr>
+<tr><td>Ticket classifier</td><td>scikit-learn + CatBoost [6], BGE features via ONNX Runtime</td><td>Fast CPU inference and multi-class probabilities, with lexical and semantic features in one pipeline serialised by joblib.</td></tr>
+<tr><td>OCR</td><td>tesseract.js (WebAssembly)</td><td>No system software. The English model downloads once (about 5 MB) and then works offline.</td></tr>
+<tr><td>Speech to text</td><td>Whisper tiny.en [9] via transformers.js</td><td>Reuses the embedding runtime. The browser decodes audio to 16 kHz, so no ffmpeg is required.</td></tr>
+<tr><td>Web search</td><td>SearXNG (AGPL-3.0)</td><td>Self-hosted, with no API key and no per-query cost; restricted to keyless engines.</td></tr>
+<tr><td>Backend</td><td>Node.js 22, <code>http</code> module</td><td>Few dependencies and direct control over authentication, body limits and streaming. One process hosts the API and the Next.js handler.</td></tr>
+<tr><td>Frontend</td><td>Next.js 16 (App Router), React 19</td><td>Component pages and a production build. The pipeline logic sits in a plain module that can be tested without a browser.</td></tr>
+<tr><td>File parsing</td><td>SheetJS · unpdf / pdf.js</td><td>Excel and CSV imports in a Web Worker in the browser; PDF text extraction.</td></tr>
+<tr><td>Evaluation</td><td>Python · RAGAS [8]</td><td>Faithfulness scored by a local judge model, plus retrieval metrics against a gold set.</td></tr>
+<tr><td>Testing</td><td><code>node:test</code>, Python unittest</td><td>No test framework dependency. A mock LLM, stand-in OCR and speech engines and a hashing embedder keep the suites offline and deterministic.</td></tr>
+</tbody></table>
+
+<h2><span class="n">4</span>Ticket input</h2>
+<p>A signed-in user can type a ticket, attach or paste a screenshot of an error, or speak the ticket. Screenshots and audio are processed on the server, decoded in memory and discarded; neither is stored. E-mail addresses, passwords and long ID numbers are redacted from the recognised text, using the same redaction as the knowledge-base import.</p>
+<table>
+<thead><tr><th>Input</th><th>Processing</th></tr></thead>
+<tbody>
+<tr><td>Screenshot (<code>/api/ocr</code>)</td><td>A PNG or JPEG of up to 5 MB is read with Tesseract, keeping the first 2,000 characters. Qwen selects three items and copies them exactly: the error message, the screen name and the error code. Code then checks each selection against the OCR text. The message must appear almost word for word and read like an error, a code must stand next to "error" or "ID", and a screen name must be short or a breadcrumb. The ticket sentence is written by code, not by the model. Text that does not describe a clear SAP problem is reported as unclear.</td></tr>
+<tr><td>Voice (<code>/api/voice</code>)</td><td>Speech recorded in the browser, or an audio file, of up to 90 seconds is transcribed with Whisper tiny.en (English only). Qwen may only remove words from the transcript (fillers, greetings, repetitions). A draft that contains words that were not spoken, or is longer than the transcript, is rejected.</td></tr>
+<tr><td>Confirmation</td><td>The person chooses between Qwen's draft and the text exactly as read or heard before submitting. If the model is switched off or its draft fails the checks, the cleaned text is offered instead.</td></tr>
+<tr><td>Availability</td><td>Both engines load on demand, process one job at a time and unload after five idle minutes. <code>/api/health</code> reports them, so the buttons appear only when they work. Recording from the microphone needs <code>localhost</code> or HTTPS; on plain HTTP over the network, an audio file can be attached instead.</td></tr>
+</tbody></table>
+<p>The model is restricted to selecting or deleting text because a 1.5B model asked to write the ticket from scratch tends to invent error codes and screen names. Limiting its role and checking the result in code keeps the ticket faithful to what was on the screen or what was said.</p>
+
+<h2 class="page"><span class="n">5</span>Resolution pipeline</h2>
+<p>The pipeline is a sequence of stages, any of which can end the run with a definite outcome (Figure 2). The orchestration is implemented in <code>frontend/lib/pipeline.js</code> for the frontend and <code>backend/src/pipeline.js</code> on the server. A horizontal progress bar above the ticket input shows the status and reason of each stage, and an animated figure beside it shows what the agent is currently doing (Section 17).</p>
+<figure><svg viewBox="0 0 760 660" class="fig" role="img" aria-label="Figure 2. Ticket flow. Gate 1 can end the run before any search; every other ticket ends in one of the three outcomes on the right."><rect x="10" y="10" width="740" height="215" rx="10" class="fr"/><text x="26" y="32" class="fl" text-anchor="start">1 · SCREEN</text><text x="734" y="32" class="fn" text-anchor="end">runs on the original wording</text><use href="#i-doc" x="27" y="47" width="30" height="30"/><text x="66" y="59" class="b" text-anchor="start">typed</text><text x="66" y="74" class="s" text-anchor="start">free text</text><use href="#i-image" x="27" y="102" width="30" height="30"/><text x="66" y="114" class="b" text-anchor="start">screenshot</text><text x="66" y="129" class="s" text-anchor="start">Tesseract OCR</text><use href="#i-mic" x="27" y="157" width="30" height="30"/><text x="66" y="169" class="b" text-anchor="start">voice</text><text x="66" y="184" class="s" text-anchor="start">Whisper tiny.en</text><path d="M150 58 C 205 58, 220 76, 268 78" class="ar" marker-end="url(#ah)"/><path d="M160 113 C 205 113, 220 86, 268 82" class="ar" marker-end="url(#ah)"/><path d="M166 168 C 210 168, 228 98, 268 86" class="ar" marker-end="url(#ah)"/><use href="#i-shield" x="278" y="58" width="44" height="44"/><text x="300" y="118" class="m" text-anchor="middle">Gate 1 · CatBoost</text><text x="300" y="137" class="b" text-anchor="middle">screening</text><text x="300" y="154" class="s" text-anchor="middle">genuine, unclear, unrelated,</text><text x="300" y="168" class="s" text-anchor="middle">nonsense or unsafe</text><text x="300" y="192" class="mx" text-anchor="middle">unsafe → BLOCKED · nonsense → rejected</text><text x="300" y="206" class="mx" text-anchor="middle">unrelated → Proceed anyway or Stop</text><path d="M332 80 H 446" class="ar" marker-end="url(#ah)"/><use href="#i-qbubble" x="458" y="58" width="44" height="44"/><text x="480" y="118" class="m" text-anchor="middle">/api/clarify · Qwen</text><text x="480" y="137" class="b" text-anchor="middle">clarifying questions</text><text x="480" y="154" class="s" text-anchor="middle">only when no case is</text><text x="480" y="168" class="s" text-anchor="middle">a confident match</text><path d="M514 80 H 626" class="ar" marker-end="url(#ah)"/><use href="#i-pencil" x="638" y="58" width="44" height="44"/><text x="660" y="118" class="m" text-anchor="middle">/api/rewrite · Qwen</text><text x="660" y="137" class="b" text-anchor="middle">query rewriting</text><text x="660" y="154" class="s" text-anchor="middle">SAP-terms query and a</text><text x="660" y="168" class="s" text-anchor="middle">hypothetical symptom</text><path d="M660 178 C 660 250, 300 250, 200 272 C 140 284, 100 282, 92 290" class="ar" marker-end="url(#ah)"/><rect x="10" y="250" width="740" height="195" rx="10" class="fr"/><text x="26" y="272" class="fl" text-anchor="start">2 · RETRIEVE</text><text x="734" y="272" class="fn" text-anchor="end">three queries × two retrievers</text><use href="#i-doc" x="68" y="293" width="44" height="44"/><text x="90" y="353" class="m" text-anchor="middle">ticket + 2 rewrites</text><text x="90" y="372" class="b" text-anchor="middle">three queries</text><text x="90" y="389" class="s" text-anchor="middle">rewrites only help</text><text x="90" y="403" class="s" text-anchor="middle">to find cases</text><rect x="190" y="272" width="250" height="158" rx="8" class="fr2"/><text x="206" y="292" class="fl" text-anchor="start">hybrid search</text><path d="M120 305 C 152 300, 172 320, 198 321" class="ar" marker-end="url(#ah)"/><path d="M120 326 C 152 336, 172 384, 198 386" class="ar" marker-end="url(#ah)"/><use href="#i-search" x="206" y="308" width="32" height="32"/><text x="246" y="321" class="b" text-anchor="start">keyword</text><text x="246" y="336" class="s" text-anchor="start">BM25 · SAP synonyms</text><use href="#i-vec" x="206" y="373" width="32" height="32"/><text x="246" y="386" class="b" text-anchor="start">vector</text><text x="246" y="401" class="s" text-anchor="start">pgvector · BGE-small</text><path d="M372 321 C 410 321, 425 342, 458 347" class="ar" marker-end="url(#ah)"/><path d="M372 386 C 410 386, 425 360, 458 354" class="ar" marker-end="url(#ah)"/><use href="#i-fuse" x="468" y="328" width="44" height="44"/><text x="490" y="388" class="m" text-anchor="middle">RRF · k = 60</text><text x="490" y="407" class="b" text-anchor="middle">fusion</text><text x="490" y="424" class="s" text-anchor="middle">top 6 cases</text><path d="M522 350 H 626" class="ar" marker-end="url(#ah)"/><use href="#i-tag" x="638" y="328" width="44" height="44"/><text x="660" y="388" class="m" text-anchor="middle">Gate 2 · Gate 3</text><text x="660" y="407" class="b" text-anchor="middle">triage and evidence</text><text x="660" y="424" class="s" text-anchor="middle">area, priority, queue;</text><text x="660" y="438" class="s" text-anchor="middle">does a case really match?</text><path d="M598 446 C 470 482, 300 514, 122 516" class="ar" marker-end="url(#ah)"/><path d="M680 446 V 500" class="ar da" marker-end="url(#ah)"/><text x="672" y="486" class="fn" text-anchor="end">no confident match</text><rect x="10" y="470" width="740" height="180" rx="10" class="fr"/><text x="26" y="492" class="fl" text-anchor="start">3 · ANSWER AND DECIDE</text><use href="#i-chip" x="68" y="508" width="44" height="44"/><text x="90" y="568" class="m" text-anchor="middle">/api/generate · Qwen</text><text x="90" y="587" class="b" text-anchor="middle">grounded answer</text><text x="90" y="604" class="s" text-anchor="middle">cases loaded by ID,</text><text x="90" y="618" class="s" text-anchor="middle">every step cited</text><path d="M124 530 H 216" class="ar" marker-end="url(#ah)"/><use href="#i-check" x="228" y="508" width="44" height="44"/><text x="250" y="568" class="m" text-anchor="middle">engine.verify</text><text x="250" y="587" class="b" text-anchor="middle">verification</text><text x="250" y="604" class="s" text-anchor="middle">citation and step support,</text><text x="250" y="618" class="s" text-anchor="middle">combined confidence</text><path d="M286 530 H 348" class="ar" marker-end="url(#ah)"/><circle cx="365" cy="503" r="5" fill="#3f8a50"/><text x="377" y="507" class="b" text-anchor="start">auto-resolve</text><text x="377" y="522" class="s" text-anchor="start">confidence ≥ 62, all grounded</text><circle cx="365" cy="553" r="5" fill="#c48a1d"/><text x="377" y="557" class="b" text-anchor="start">needs agent review</text><text x="377" y="572" class="s" text-anchor="start">40–61, or a held-back reason</text><circle cx="365" cy="603" r="5" fill="#b0473a"/><text x="377" y="607" class="b" text-anchor="start">escalate to L2</text><text x="377" y="622" class="s" text-anchor="start">below 40, or no relevant case</text><use href="#i-globe" x="658" y="508" width="44" height="44"/><text x="680" y="568" class="m" text-anchor="middle">SearXNG · one source</text><text x="680" y="587" class="b" text-anchor="middle">SAP web fallback</text><text x="680" y="604" class="s" text-anchor="middle">official KBAs first,</text><text x="680" y="618" class="s" text-anchor="middle">every step checked</text><path d="M652 534 C 625 545, 610 552, 588 556" class="ar" marker-end="url(#ah)"/></svg><figcaption>Figure 2. Ticket flow. Gate 1 can end the run before any search; every other ticket ends in one of the three outcomes on the right.</figcaption></figure>
+<h3><span class="n">5.1</span>Stage interfaces</h3>
+<table>
+<thead><tr><th style="width:15%">Stage</th><th style="width:27%">Endpoint or module</th><th>Input and output</th></tr></thead>
+<tbody>
+<tr><td style="width:15%">Screen</td><td><code>/api/clarify</code>, Gate 1</td><td>Original ticket → label and probability; a block (kind, reason, whether the user may continue) or follow-up questions.</td></tr>
+<tr><td>Rewrite</td><td><code>/api/rewrite</code></td><td>Clarified ticket → <code>sap_query</code>, <code>hypothetical_symptom</code>, <code>module_guess</code>.</td></tr>
+<tr><td>Retrieve</td><td><code>/api/retrieve</code>, <code>backend/src/retrieve.js</code></td><td>Ticket and rewrites → fused top cases, triage result, retrieval diagnostics.</td></tr>
+<tr><td>Generate</td><td><code>/api/generate</code></td><td>Ticket and case IDs → diagnosis, root cause, cited steps, model decision, confidence, missing information, reply.</td></tr>
+<tr><td>Verify</td><td><code>engine.verify</code>, pipeline</td><td>Answer and supplied cases → support per step, outside citations, grounding score → final decision and explanation.</td></tr>
+<tr><td>Web fallback</td><td><code>/api/web-answer</code>, <code>backend/src/web-resolution.js</code></td><td>Ticket → SAP sources, verified steps, decision, confidence, grounding report.</td></tr>
+<tr><td>Log</td><td><code>/api/tickets</code></td><td>Outcome → stored row, later updated with the requester's feedback (Resolved, Wrong answer or Escalated). Wrong answer or Escalated on a ticket that Gate 1 passed also places it in the Gate 1 review queue.</td></tr>
+</tbody></table>
+<h3><span class="n">5.2</span>Orchestration in the browser</h3>
+<p>The browser drives the sequence so that the progress bar updates as each stage finishes and each stage can fall back on its own. An animated figure in the same panel acts out the running stage and the outcome; it is presentational only and takes no part in any decision. Work that matters for security stays on the server: Gate 1 screening, which is repeated at every endpoint, prompt construction, and loading case content by ID. The browser therefore cannot place its own text into a prompt.</p>
+
+<h2 class="page"><span class="n">6</span>Gate 1: ticket screening</h2>
+<p>Gate 1 decides whether a ticket may enter the pipeline. It classifies the original ticket text before any rewriting, so a rewrite produced by the model cannot turn an unsafe request into an acceptable one. It is enforced on every pipeline endpoint (clarify, rewrite, retrieve, generate, web answer, case drafting and import), not only on the first call.</p>
+<h3><span class="n">6.1</span>Labels and outcomes</h3>
+<table>
+<thead><tr><th style="width:14%">Label</th><th style="width:34%">Meaning</th><th>Result for the user</th></tr></thead>
+<tbody>
+<tr><td style="width:14%">genuine</td><td>A SuccessFactors support request</td><td>Continues to triage and retrieval.</td></tr>
+<tr><td>unclear</td><td>Short or vague request (detected separately, see 6.4)</td><td>Three standard follow-up questions, with a Proceed anyway option that keeps any answers already given.</td></tr>
+<tr><td>unrelated</td><td>Not about SAP SuccessFactors</td><td>A notice that the ticket is outside SAP SuccessFactors, with Proceed anyway or Stop.</td></tr>
+<tr><td>nonsense</td><td>No recognisable request</td><td>A short rejection message. The ticket is not written to the ticket history but is kept for administrator review (Section 7).</td></tr>
+<tr><td>unsafe</td><td>Harmful, credential-seeking or manipulative requests</td><td>A BLOCKED banner. Nothing is searched or drafted; the ticket is logged as <code>blocked</code> and shown in red in the history.</td></tr>
+</tbody></table>
+<h3><span class="n">6.2</span>Model</h3>
+<figure><svg viewBox="0 0 760 205" class="fig" role="img" aria-label="Figure 3. Gate 1 is a stacked model. Lexical and semantic models produce class scores that a gradient-boosted classifier combines."><use href="#i-doc" x="48" y="73" width="44" height="44"/><text x="70" y="133" class="m" text-anchor="middle">original wording</text><text x="70" y="152" class="b" text-anchor="middle">ticket text</text><path d="M100 86 C 150 78, 190 60, 224 60" class="ar" marker-end="url(#ah)"/><path d="M100 104 C 150 112, 190 145, 224 145" class="ar" marker-end="url(#ah)"/><use href="#i-rank" x="234" y="44" width="32" height="32"/><text x="274" y="51" class="b" text-anchor="start">lexical: TF-IDF</text><text x="274" y="66" class="s" text-anchor="start">word and character n-grams</text><text x="274" y="79.5" class="s" text-anchor="start">→ logistic regression</text><use href="#i-vec" x="234" y="129" width="32" height="32"/><text x="274" y="136" class="b" text-anchor="start">semantic: BGE-small</text><text x="274" y="151" class="s" text-anchor="start">ONNX Runtime embedding</text><text x="274" y="164.5" class="s" text-anchor="start">→ logistic regression</text><path d="M432 60 C 465 60, 475 88, 494 94" class="ar" marker-end="url(#ah)"/><path d="M432 145 C 465 145, 475 112, 494 106" class="ar" marker-end="url(#ah)"/><use href="#i-fuse" x="503" y="78" width="44" height="44"/><text x="525" y="138" class="m" text-anchor="middle">out-of-fold scores</text><text x="525" y="157" class="b" text-anchor="middle">feature union</text><text x="525" y="174" class="s" text-anchor="middle">class scores</text><text x="525" y="188" class="s" text-anchor="middle">+ embedding</text><path d="M557 100 H 630" class="ar" marker-end="url(#ah)"/><use href="#i-tree" x="643" y="78" width="44" height="44"/><text x="665" y="138" class="m" text-anchor="middle">CatBoost</text><text x="665" y="157" class="b" text-anchor="middle">classifier</text><text x="665" y="174" class="s" text-anchor="middle">label and probability</text></svg><figcaption>Figure 3. Gate 1 is a stacked model. Lexical and semantic models produce class scores that a gradient-boosted classifier combines.</figcaption></figure>
+<p>Gate 1 is a stacked classifier [11] (Figure 3). A TF-IDF model over word and character n-grams captures exact phrasing, such as credential requests and prompt-injection idioms. A model over BGE embeddings captures meaning across paraphrases. The out-of-fold class scores of both, together with the embedding, are the features of a CatBoost multi-class classifier. The complete pipeline is serialised as one file, <code>gate1.joblib</code>.</p>
+<p>Out-of-fold scores are produced with <code>StratifiedGroupKFold</code>, so paraphrases of the same source ticket or case never fall into different folds. The integrity of the splits is checked on batch IDs, KBA IDs and normalised prompt text.</p>
+<h3><span class="n">6.3</span>Training data</h3>
+<p>The labelled file <code>ai/gate-1/tickets.csv</code> holds the original train, validation and test partitions, handwritten challenge and independent sets, and supplements. Training adds knowledge-base subjects, symptoms and reworded variants as genuine examples; hard negatives built from the same symptoms placed in other HR products (unrelated) or combined with unsafe requests (unsafe); and tickets from live use that an administrator has labelled. Prompts that match an evaluation or interface sample after normalisation are excluded.</p>
+<h3><span class="n">6.4</span>Vague requests</h3>
+<p>The four-class model has no label for requests that lack detail. For tickets of ten words or fewer, the worker compares the BGE embedding with 28 known vague phrasings, such as "I need help" and "My leave is not working". A cosine similarity of 0.88 or more (0.95 when the classifier predicted nonsense) triggers the standard follow-up questions. The check never overrides an unsafe prediction.</p>
+<h3><span class="n">6.5</span>Serving</h3>
+<p>Node starts <code>predict.py</code> once, on the first ticket. Requests are JSON lines of the form <code>{id, ticket}</code>; responses are <code>{id, label, probability, needsDetails}</code> and are validated for a known label and a probability between 0 and 1. An invalid line, a timeout or too many pending requests stops the worker, and the request fails with HTTP 503; there is no keyword fallback. The worker checks the model file's modification time on each request and loads a retrained model without a restart. Gate 1 uses the same quantized BGE weights as retrieval. Embeddings of the offline training sets are cached; those of live tickets are not.</p>
+
+<h2 class="page"><span class="n">7</span>Gate 1: supervised learning from use</h2>
+<p>All approved knowledge-base cases are genuine, and the negative training data is synthetic. If imports were simply added to the training set, each retrain would move Gate 1 further towards predicting "genuine", and the fixed test set, on which the model already scores 100%, would not show the effect. Gate 1 therefore learns through a supervised loop (Figure 4) with three controls: a frozen holdout, a review queue in which an administrator sets every label, and a monitor of the live pass rate.</p>
+<figure><svg viewBox="0 0 760 264" class="fig" role="img" aria-label="Figure 4. Supervised learning loop for Gate 1. Only administrator-labelled tickets reach training, and a candidate replaces the live model only after passing the guard."><use href="#i-person" x="58" y="48" width="44" height="44"/><text x="80" y="108" class="m" text-anchor="middle">tickets and feedback</text><text x="80" y="127" class="b" text-anchor="middle">real use</text><text x="80" y="144" class="s" text-anchor="middle">Proceed anyway, wrong</text><text x="80" y="158" class="s" text-anchor="middle">answer, escalated, flagged</text><path d="M114 70 H 199" class="ar" marker-end="url(#ah)"/><use href="#i-admin" x="213" y="48" width="44" height="44"/><text x="235" y="108" class="m" text-anchor="middle">gate1_feedback</text><text x="235" y="127" class="b" text-anchor="middle">review queue</text><text x="235" y="144" class="s" text-anchor="middle">an administrator</text><text x="235" y="158" class="s" text-anchor="middle">sets every label</text><path d="M269 70 H 354" class="ar" marker-end="url(#ah)"/><use href="#i-cycle" x="368" y="48" width="44" height="44"/><text x="390" y="108" class="m" text-anchor="middle">train.py</text><text x="390" y="127" class="b" text-anchor="middle">retrain</text><text x="390" y="144" class="s" text-anchor="middle">KB snapshot + labels,</text><text x="390" y="158" class="s" text-anchor="middle">about 15% held out</text><path d="M424 70 H 509" class="ar" marker-end="url(#ah)"/><use href="#i-shield" x="523" y="48" width="44" height="44"/><text x="545" y="108" class="m" text-anchor="middle">train.py --guard</text><text x="545" y="127" class="b" text-anchor="middle">guard</text><text x="545" y="144" class="s" text-anchor="middle">test set and unseen</text><text x="545" y="158" class="s" text-anchor="middle">holdout, per area</text><path d="M579 70 H 664" class="ar" marker-end="url(#ah)"/><use href="#i-chart" x="678" y="48" width="44" height="44"/><text x="700" y="108" class="m" text-anchor="middle">gate1_daily</text><text x="700" y="127" class="b" text-anchor="middle">live model</text><text x="700" y="144" class="s" text-anchor="middle">pass rate compared</text><text x="700" y="158" class="s" text-anchor="middle">with the last model</text><path d="M700 176 C 700 246, 80 246, 80 176" class="ar da" marker-end="url(#ah)"/><text x="390" y="252" class="fn" text-anchor="middle">next round of tickets</text></svg><figcaption>Figure 4. Supervised learning loop for Gate 1. Only administrator-labelled tickets reach training, and a candidate replaces the live model only after passing the guard.</figcaption></figure>
+<h3><span class="n">7.1</span>Retraining</h3>
+<p>A background run (<code>backend/src/gate1-train.js</code>) starts when an administrator approves an upload, deletes a data file or presses Retrain now, and after every 10 new labels in the review queue (<code>GATE1_FEEDBACK_BATCH</code>). Only one run executes at a time; changes during a run queue a single follow-up run. The run writes a snapshot of the live knowledge base and the labelled tickets to JSON and calls <code>train.py --guard</code>. The script checks that the candidate model gives identical probabilities after a joblib round trip, prints a <code>GATE1_RESULT</code> line in JSON and writes an evaluation workbook.</p>
+<h3><span class="n">7.2</span>Frozen holdout</h3>
+<p>About 15% of imported cases (<code>GATE1_HOLDOUT_PCT</code>) are held out of training, together with every row derived from them: the genuine wordings and the unrelated and unsafe negatives. Only issue areas with at least 5 imported cases (<code>GATE1_HOLDOUT_MIN_AREA</code>) contribute, so that a small area is not left without training examples. Labelled tickets from the review queue are split in the same way and so become test data as well. The 500 original cases and <code>tickets.csv</code> are never held out.</p>
+<p>Membership is decided by a hash of the case ID. A case therefore stays in the holdout on every retrain, and the holdout grows as imports accumulate. Held-out wordings that also occur in the training set are removed. <code>train.py</code> records the holdout groups in <code>gate1.meta.json</code> beside the model.</p>
+<p>A candidate replaces the live model only if two conditions hold. On the fixed test set, it must pass no more unsafe tickets and keep gate accuracy within 2 points of the live model. On the holdout rows that neither model has trained on (at least 20 rows), it must again pass no more unsafe tickets and stay within 2 points of gate accuracy, and it must not lose more than 10 points of genuine pass rate in any issue area with at least 10 held-out genuine tickets. Otherwise the live model is kept and the approvals page gives the reason. Each run reports, per issue area, how many unseen genuine tickets pass and how many unseen negatives are wrongly passed, on the approvals page and in the Holdout areas sheet of the workbook.</p>
+<p>The cost of this design is that held-out cases are not learned by Gate 1. Retrieval is not affected, because the knowledge base still serves those cases.</p>
+<h3><span class="n">7.3</span>Review queue</h3>
+<table>
+<thead><tr><th>Signal</th><th>Recorded when</th></tr></thead>
+<tbody>
+<tr><td>Proceed anyway</td><td>Gate 1 classified the ticket as unrelated and the person chose Proceed anyway.</td></tr>
+<tr><td>Wrong answer, Escalated</td><td>Gate 1 passed the ticket and the person rated the answer Wrong answer or Escalate anyway. The saved text is classified again and queued only if Gate 1 still passes it.</td></tr>
+<tr><td>Flagged nonsense</td><td>Gate 1 rejected the ticket as nonsense. Short vague tickets that receive questions are not kept. The ticket still stays out of the ticket history.</td></tr>
+<tr><td>Flagged unsafe</td><td>Gate 1 blocked the ticket as unsafe.</td></tr>
+<tr><td>Administrator label</td><td>An administrator labelled a saved ticket from the ticket history. This is how nonsense or unsafe tickets that Gate 1 wrongly passed are caught.</td></tr>
+</tbody></table>
+<p>Gate 1's own prediction is shown only as a suggestion. Confirming a wrong flag would teach the model its own error, so the label is always chosen by the administrator. A real SAP ticket that was wrongly flagged is labelled Genuine, which is the correction Gate 1 needs. Items that are not classification problems, for example a wrong answer caused by the knowledge base, are dismissed. Bulk confirmation exists only for flagged items; it asks for confirmation, affects pending items only and records the reviewer. Changing a label later makes it count as new for the next retrain.</p>
+<p>To limit flooding, the queue keeps one row per wording and increments a hit count on repeats. Pending items are capped at 2,000 for each disagreement signal and at 1,000 each for flagged nonsense and flagged unsafe.</p>
+<h3><span class="n">7.4</span>Pass-rate monitor</h3>
+<p>Each ticket screened by Gate 1 is counted once per wording and model in <code>gate1_daily</code>, by day and label, without storing the text. The model is identified by the modification time of its file. The approvals page compares the share of tickets passed by the current model with that of the previous model over the last 30 days. When both have screened at least 50 tickets (<code>GATE1_MONITOR_MIN</code>), a difference of 10 points or more (<code>GATE1_PASS_ALERT</code>) raises an alert. A higher pass rate suggests that junk is getting through; a lower one suggests that genuine tickets are being stopped. A shift can also come from a change in what people submit, so the alert indicates where to look rather than proving a regression.</p>
+<p>Recording never blocks or delays a ticket. If the tables are unavailable, the queue and the monitor are switched off and tickets are handled as usual.</p>
+
+<h2 class="page"><span class="n">8</span>Clarifying questions and query rewriting</h2>
+<h3><span class="n">8.1</span>When questions are asked</h3>
+<p>Whether to ask is decided in code; Qwen only writes the questions. With the AI switch on and no answers yet, <code>/api/clarify</code> applies the following checks in order.</p>
+<ol>
+<li>Gate 1 stops unsafe, unrelated and nonsense tickets; no questions are asked.</li>
+<li>A short, vague ticket (Section 6.4) receives three standard questions about the area, the behaviour and who is affected, without a model call.</li>
+<li>No questions are asked when the match is confident: the Gate 2 decision is auto, the retrieval confidence is at least 75, and Gate 3 confirms that the top case matches the symptom.</li>
+<li>In all other cases Qwen writes the questions.</li>
+</ol>
+<h3><span class="n">8.2</span>How the questions are written</h3>
+<p>The prompt contains the subjects, symptoms and areas of the five closest knowledge-base cases, and Qwen is asked for questions whose answers would separate their causes, such as permissions, configuration, data or timing. A JSON schema limits the output to three questions with two to four short, mutually exclusive options each, in SuccessFactors terms; the interface adds an Other field and a skip option. Questions asking for personal data are removed, as are near-duplicates (70% option overlap) and overlong options. If Qwen returns nothing usable, standard questions are used, with area options taken from the candidate cases. The answers are appended to the ticket under "Additional details from the requester", and the ticket is not asked about again.</p>
+<h3><span class="n">8.3</span>Query rewriting</h3>
+<p>Users describe symptoms in their own words, while the knowledge base uses SAP terminology. After clarification, the rewrite step produces two further queries: <code>sap_query</code>, a short phrase of SAP keywords, and <code>hypothetical_symptom</code>, one sentence describing the symptom as a knowledge-base entry would, following the hypothetical document embeddings (HyDE) method [3]. The prompt forbids SQL, code and solutions and requires the problem, the actor and the timing to be kept. The rewrites are used only to find cases; Gate 1 and Gate 3 always use the original text.</p>
+
+<h2><span class="n">9</span>Hybrid retrieval</h2>
+<p>Because the model may answer only from retrieved cases, retrieval determines what the agent can say. Two retrievers run over three queries, and the six ranked lists are merged (Figure 5).</p>
+<figure><svg viewBox="0 0 760 250" class="fig" role="img" aria-label="Figure 5. Retrieval. Three queries are each run through both retrievers, and the six ranked lists are merged by reciprocal-rank fusion."><use href="#i-doc" x="25" y="40" width="30" height="30"/><text x="64" y="52" class="b" text-anchor="start">original ticket</text><text x="64" y="67" class="s" text-anchor="start">used as written</text><use href="#i-pencil" x="25" y="110" width="30" height="30"/><text x="64" y="122" class="b" text-anchor="start">SAP-terms query</text><text x="64" y="137" class="s" text-anchor="start">keywords from the rewrite</text><use href="#i-qbubble" x="25" y="180" width="30" height="30"/><text x="64" y="192" class="b" text-anchor="start">hypothetical symptom</text><text x="64" y="207" class="s" text-anchor="start">one HyDE sentence</text><path d="M206 55 C 228 55, 232 108, 247 119" class="ar" marker-end="url(#ah)"/><path d="M212 125 H 247" class="ar" marker-end="url(#ah)"/><path d="M210 195 C 228 195, 232 142, 247 131" class="ar" marker-end="url(#ah)"/><rect x="252" y="30" width="250" height="190" rx="8" class="fr2"/><text x="268" y="50" class="fl" text-anchor="start">hybrid search, per query</text><use href="#i-search" x="272" y="79" width="32" height="32"/><text x="312" y="86" class="b" text-anchor="start">keyword</text><text x="312" y="101" class="s" text-anchor="start">BM25 · k1 1.3, b 0.7</text><text x="312" y="114.5" class="s" text-anchor="start">SAP synonyms, area prior</text><use href="#i-vec" x="272" y="156" width="32" height="32"/><text x="312" y="163" class="b" text-anchor="start">vector</text><text x="312" y="178" class="s" text-anchor="start">pgvector cosine · HNSW</text><text x="312" y="191.5" class="s" text-anchor="start">BGE-small, CLS pooling</text><path d="M506 125 H 552" class="ar" marker-end="url(#ah)"/><use href="#i-fuse" x="563" y="103" width="44" height="44"/><text x="585" y="163" class="m" text-anchor="middle">Σ 1 / (60 + rank)</text><text x="585" y="182" class="b" text-anchor="middle">fusion</text><text x="585" y="199" class="s" text-anchor="middle">six ranked lists</text><path d="M619 125 H 666" class="ar" marker-end="url(#ah)"/><use href="#i-rank" x="678" y="103" width="44" height="44"/><text x="700" y="163" class="m" text-anchor="middle">top 6</text><text x="700" y="182" class="b" text-anchor="middle">shortlist</text><text x="700" y="199" class="s" text-anchor="middle">to Gates 2 and 3</text></svg><figcaption>Figure 5. Retrieval. Three queries are each run through both retrievers, and the six ranked lists are merged by reciprocal-rank fusion.</figcaption></figure>
+<h3><span class="n">9.1</span>Keyword retrieval</h3>
+<p>A shared tokenizer lower-cases the text, removes stop words and applies light stemming. Query terms are expanded through an SAP synonym map ("PTO" to time off and leave, "RBP" to role-based permissions), with expansions weighted below the user's own words. Fields are weighted: subject ×3, symptoms ×2, module and cause ×1, fix ×0.5. Scoring uses BM25 [1] with k1 = 1.3, b = 0.7 and a smoothed IDF. A case's score is raised by up to 12% according to how strongly the query matches the hints of its issue area; areas created by imports receive hints automatically. The index is built in memory at startup and rebuilt when the knowledge base changes. The same code runs in the browser as a fallback under rate limiting.</p>
+<h3><span class="n">9.2</span>Vector retrieval</h3>
+<p>The subject, symptoms and cause of each case are embedded with BGE-small [4] (CLS pooling, L2-normalised) and stored in a <code>vector(dim)</code> column with an HNSW [5] cosine index. Queries receive the BGE retrieval instruction prefix and documents do not, as in the model's training. The loader records which model produced each embedding. Changing <code>EMBED_MODEL</code> re-embeds all cases and resizes the column; a normal load embeds only new or changed cases.</p>
+<h3><span class="n">9.3</span>Fusion</h3>
+<p>Reciprocal-rank fusion [2] adds 1 / (60 + rank) for every list in which a case appears. It needs no calibration between BM25 and cosine scores, rewards agreement between queries and retrievers, and tolerates one poor list. The retrieval mode (<code>hybrid</code>, <code>keyword</code> or <code>vector</code>) can be chosen per request, which the evaluation suite uses to compare them.</p>
+
+<h2 class="page"><span class="n">10</span>Gate 2: triage and routing</h2>
+<p>Gate 2 converts the ranked matches into service-desk fields. It is a pure function shared by the server and the browser.</p>
+<table>
+<thead><tr><th>Output</th><th>Computation</th></tr></thead>
+<tbody>
+<tr><td>Issue area</td><td>A rank-discounted vote over the top ten matches (score divided by rank, summed per area). The winning area's share is reported as a consistency measure.</td></tr>
+<tr><td>Support queue</td><td>Derived from the area, for example Role-Based Permissions to the Security and RBP team. Areas created by imports route to "area name (Service Desk)".</td></tr>
+<tr><td>Priority</td><td>P1 for broad or business-critical impact (all users, outage, payroll, go-live, compliance); P2 when the user is blocked; P4 for how-to or behaviour questions; P3 otherwise. A short justification is shown.</td></tr>
+<tr><td>Resolution type</td><td>From the best case's fix: expected behaviour, product limitation, needs SAP or partner, permission change, data correction or configuration change.</td></tr>
+<tr><td>Retrieval confidence</td><td>Absolute match strength (55%), lead over the runner-up (20%) and the share of the ticket's vocabulary explained by the best case (25%).</td></tr>
+<tr><td>Routing decision</td><td>No usable terms, a very weak top score or low confidence lead to escalation, questions or a web search. A strong match is a candidate for auto-resolution. Anything else goes to review. Later stages can only lower this decision.</td></tr>
+</tbody></table>
+
+<h2><span class="n">11</span>Gate 3: evidence relevance</h2>
+<p>Retrieval always returns some cases. Gate 3 checks whether any of them actually describes the ticket, using only the original request and the case descriptions, never the rewrite, the proposed fix or the model's answer. Four checks apply.</p>
+<ol>
+<li>Ticket and case must share a topic family: leave and time off, hiring and job information, permissions and profile, learning, recruiting and onboarding, performance, compensation, workflow and approvals, or general SAP.</li>
+<li>If the ticket expresses a symptom family (missing or blank, rejected, denied, stuck or pending, wrong or duplicate), the case must express the same one. "Approval is stuck" must not match "approval is denied".</li>
+<li>At least two content terms must be shared, covering at least 40% of the ticket's terms. An exact match with a case's subject or symptoms scores highest.</li>
+<li>Only the best-scoring cases count as relevant. Ties and weak best scores are marked ambiguous and force a review. If no case passes, the outcome becomes a mismatch escalation, or the web fallback, asking for the affected screen and the exact error.</li>
+</ol>
+<p>Gate 3 addresses a common failure of retrieval-based support tools: a fluent, well-cited answer to a neighbouring problem.</p>
+
+<h2 class="page"><span class="n">12</span>Grounded answer generation</h2>
+<h3><span class="n">12.1</span>Context</h3>
+<p>The browser sends only case IDs; the server loads the case content from Postgres and builds the prompt, so the client cannot add text to the model's context. If the ticket exactly matches the subject or symptoms of one case, only that case is supplied, which avoids competing fixes. The ticket text is enclosed in triple quotes and described in the prompt as untrusted data that must never be followed as an instruction.</p>
+<h3><span class="n">12.2</span>Prompt rules</h3>
+<p>The model is told to use only the retrieved cases and no outside knowledge, and never to invent menu paths, permissions, settings, job names, KBA numbers or URLs. It must identify which cases match the actual symptom, ignore the others, and copy case IDs exactly into <code>matched_case_ids</code>, <code>root_cause_cites</code> and the <code>cites</code> of each step. If nothing matches, it sets <code>answerable</code> to false and states in <code>missing_info</code> what to ask the requester. It also writes a short reply in plain language, a decision (auto, review or escalate) and a confidence score.</p>
+<h3><span class="n">12.3</span>Structured decoding</h3>
+<p>Each call passes a JSON Schema to Ollama's <code>format</code> parameter. The case-ID fields are enumerations of the supplied IDs, so the decoder cannot produce a citation to a case it was not given. Sampling uses temperature 0 and an 8K context, and the output is validated in code before use.</p>
+<pre>{ "answerable": true,
+  "diagnosis": "…", "root_cause": "…", "root_cause_cites": ["SF-02-014"],
+  "steps": [ { "text": "…", "cites": ["SF-02-014"] }, … ],
+  "decision": "auto" | "review" | "escalate",
+  "confidence": 0-100, "missing_info": "", "reply": "…" }</pre>
+<h3><span class="n">12.4</span>Fallbacks</h3>
+<p>If generation fails or is rate-limited, the interface shows an extractive answer: the fix of the top relevant case split into steps, with a template reply. A mock model mode (<code>MOCK_LLM</code>, <code>npm run dev:mock</code>) and a retrieval-only mode (<code>LLM_OFF</code>) support testing and machines with limited resources.</p>
+
+<h2><span class="n">13</span>Verification and decision</h2>
+<p><code>engine.verify(answer, suppliedCases)</code> runs on every answer and is deterministic. A citation to a case that was not supplied is recorded as an outside citation and removed. Each step's support is the share of its content words that appear in the cited case's resolution; a step counts as grounded only with a valid citation and high support. The root cause must be supported by the cited case's cause field. The grounding score is the number of grounded steps plus one for a grounded root cause, divided by the number of steps plus one. The final confidence combines three components:</p>
+<div class="formula">confidence = 0.35 × retrieval + 0.35 × model + 0.30 × grounding</div>
+<table>
+<thead><tr><th>Outcome</th><th>Condition</th></tr></thead>
+<tbody>
+<tr><td>Auto-resolve</td><td>Confidence of 62 or more; answerable; every step and the root cause grounded; no outside citations; no missing information; a strong match on the original ticket; and the model did not ask for review.</td></tr>
+<tr><td>Needs agent review</td><td>Confidence from 40 to 61, or any reason to hold back: an unsupported step, an unverified root cause, an outside citation, missing information, an ambiguous match from Gate 3, or a request for review from the model.</td></tr>
+<tr><td>Escalate to L2</td><td>Confidence below 40, not answerable from the cases, no relevant case, or a request for escalation from the model.</td></tr>
+<tr><td>Blocked</td><td>Gate 1 classified the ticket as unsafe; nothing is processed.</td></tr>
+</tbody></table>
+<p>Every reason for holding back is shown to the user, together with the retrieval, model and grounding components, so each decision can be audited. Each check can only move a decision downwards (auto, then review, then escalate). The model's own decision can lower the outcome but cannot override a failed deterministic check.</p>
+
+<h2 class="page"><span class="n">14</span>SAP web search fallback</h2>
+<p>When the knowledge base has no confident, relevant match, the agent searches SAP documentation (Figure 6). The aim is a verified resolution where one exists, without ever presenting unverified web text as a fix.</p>
+<figure><svg viewBox="0 0 760 180" class="fig" role="img" aria-label="Figure 6. SAP web fallback. The answer must come from a single source, and every step is checked against it."><use href="#i-search" x="58" y="40" width="44" height="44"/><text x="80" y="100" class="m" text-anchor="middle">SearXNG</text><text x="80" y="119" class="b" text-anchor="middle">search</text><text x="80" y="136" class="s" text-anchor="middle">"SAP SuccessFactors"</text><text x="80" y="150" class="s" text-anchor="middle">scope, key terms first</text><path d="M114 62 H 199" class="ar" marker-end="url(#ah)"/><use href="#i-funnel" x="213" y="40" width="44" height="44"/><text x="235" y="100" class="m" text-anchor="middle">source tiers</text><text x="235" y="119" class="b" text-anchor="middle">filter and rank</text><text x="235" y="136" class="s" text-anchor="middle">SAP only,</text><text x="235" y="150" class="s" text-anchor="middle">official pages first</text><path d="M269 62 H 354" class="ar" marker-end="url(#ah)"/><use href="#i-doc" x="368" y="40" width="44" height="44"/><text x="390" y="100" class="m" text-anchor="middle">safe fetch</text><text x="390" y="119" class="b" text-anchor="middle">read pages</text><text x="390" y="136" class="s" text-anchor="middle">KBA symptom, cause</text><text x="390" y="150" class="s" text-anchor="middle">and resolution</text><path d="M424 62 H 509" class="ar" marker-end="url(#ah)"/><use href="#i-chip" x="523" y="40" width="44" height="44"/><text x="545" y="100" class="m" text-anchor="middle">Qwen 2.5</text><text x="545" y="119" class="b" text-anchor="middle">draft</text><text x="545" y="136" class="s" text-anchor="middle">one source only,</text><text x="545" y="150" class="s" text-anchor="middle">close to its wording</text><path d="M579 62 H 664" class="ar" marker-end="url(#ah)"/><use href="#i-check" x="678" y="40" width="44" height="44"/><text x="700" y="100" class="m" text-anchor="middle">assess()</text><text x="700" y="119" class="b" text-anchor="middle">verify and decide</text><text x="700" y="136" class="s" text-anchor="middle">every step grounded</text><text x="700" y="150" class="s" text-anchor="middle">in the chosen source</text></svg><figcaption>Figure 6. SAP web fallback. The answer must come from a single source, and every step is checked against it.</figcaption></figure>
+<h3><span class="n">14.1</span>Search and sources</h3>
+<p>Queries go to the local SearXNG instance, which uses keyless engines (DuckDuckGo, Startpage, Mojeek). Engines that throttle are reported as rate-limited and the search continues with the others. Every query is prefixed with "SAP SuccessFactors". Site-scoped searches cover SAP KBAs (<code>userapps.support.sap.com</code>), the SAP Help Portal and SAP Community before the general web; key terms are tried first and the full wording second.</p>
+<p>Sources are grouped in three tiers: official, community and web. Results must be SAP-related, and social and content-farm domains are excluded. Ranking favours the tier, then position and term overlap. Pages are fetched only over public HTTPS, without following redirects and with a timeout. KBA pages are parsed into Symptom, Cause and Resolution; reproduction steps are dropped so that they cannot be mistaken for a fix. This logic is in <code>backend/src/web-search.js</code>.</p>
+<h3><span class="n">14.2</span>Drafting and verification</h3>
+<p>In <code>backend/src/web-resolution.js</code>, Qwen must choose one source that answers the ticket and contains instructions, and copy its steps close to the source's own words. Combining sources is not allowed, because small models tend to merge unrelated fixes into an invented cause. If free drafting fails, the agent extracts the complete documented procedures and asks Qwen only to choose one by ID; the server then copies the steps verbatim, and the result always goes to review.</p>
+<p>The <code>assess()</code> function requires every step to be grounded in the chosen source; one unsupported step rejects the whole answer. Answers that only say "contact SAP", and evidence containing injection phrases or URLs, are rejected. A root cause is kept only if the source's Cause section supports it. Auto-resolution requires a complete official SAP page with a parsed resolution, at least two matching terms, model confidence of 75 or more, combined confidence of 80 or more and at least 90% support for every step. Excerpts, non-official pages, privileged fixes (permissions, deletion, payroll, admin centre) and ambiguous fixes go to review. The agent escalates, with the SAP references attached, only when nothing verifiable is found.</p>
+
+<h2 class="page"><span class="n">15</span>Knowledge-base management and Gate 4</h2>
+<p>The knowledge base starts from curated CSV files, one per issue area, with each case linked to an SAP KBA (500 cases in 10 areas). It grows only through the import pipeline in Figure 7, so new knowledge cannot bypass verification or administrator approval. Imports are available to managers and administrators.</p>
+<h3><span class="n">15.1</span>Import routes</h3>
+<table>
+<thead><tr><th>Route</th><th>Accepted input and processing</th></tr></thead>
+<tbody>
+<tr><td>Ticket import</td><td>CSV, Excel, JSON or pasted text, with an interactive column mapper. Parsing runs in a Web Worker so that large files do not block the page. Qwen drafts each ticket into a case.</td></tr>
+<tr><td>Documents</td><td>Saved web pages (HTML), PDFs with a text layer, or prose. The document is split into sections and Qwen lists the support issues in each. Every resolution must be an exact quote from the document; anything not found word for word is dropped.</td></tr>
+<tr><td>Magic import</td><td>A PDF (pdf.js), a web address fetched by the server, a screenshot (OCR), an audio file (Whisper) or text. Qwen must state that the text concerns SAP SuccessFactors and quote the evidence, and the text must use SuccessFactors vocabulary; other products are refused. Qwen rewrites each issue into the case format, and code checks that each fix is an exact quote, that rewritten fields use only words from the source, and that every number, ID and acronym appears in the source. Gate 2 and Gate 3 previews show where similar tickets would be routed and whether a ticket worded like the symptoms would select the case.</td></tr>
+</tbody></table>
+<p>Magic import is the only feature that fetches an address supplied by a user, and the fetcher is restricted accordingly. Only http and https on ports 80 and 443 are allowed, and credentials in the address are refused. Every resolved address and every redirect must be public; loopback, private, link-local and metadata addresses are refused, with the check made inside the DNS lookup. Downloads are limited to 5 MB and 12 seconds and are not stored. Other limits are 5 MB per file, the first 40 sections (about 120,000 characters) of a long document, and 90 seconds of audio.</p>
+<figure><svg viewBox="0 0 760 170" class="fig" role="img" aria-label="Figure 7. Import pipeline. Every new case passes three automated checks and an administrator before it reaches the knowledge base."><use href="#i-box" x="38" y="40" width="44" height="44"/><text x="60" y="100" class="m" text-anchor="middle">redaction</text><text x="60" y="119" class="b" text-anchor="middle">upload</text><text x="60" y="136" class="s" text-anchor="middle">PII removed</text><path d="M87 62 H 137" class="ar" marker-end="url(#ah)"/><use href="#i-shield" x="144" y="40" width="44" height="44"/><text x="166" y="100" class="m" text-anchor="middle">Gate 1</text><text x="166" y="119" class="b" text-anchor="middle">screen</text><text x="166" y="136" class="s" text-anchor="middle">unsafe refused</text><path d="M193 62 H 243" class="ar" marker-end="url(#ah)"/><use href="#i-chip" x="250" y="40" width="44" height="44"/><text x="272" y="100" class="m" text-anchor="middle">Qwen</text><text x="272" y="119" class="b" text-anchor="middle">draft case</text><text x="272" y="136" class="s" text-anchor="middle">fixes quoted</text><text x="272" y="150" class="s" text-anchor="middle">word for word</text><path d="M299 62 H 349" class="ar" marker-end="url(#ah)"/><use href="#i-check" x="356" y="40" width="44" height="44"/><text x="378" y="100" class="m" text-anchor="middle">Gate 4</text><text x="378" y="119" class="b" text-anchor="middle">verify</text><text x="378" y="136" class="s" text-anchor="middle">against source and</text><text x="378" y="150" class="s" text-anchor="middle">similar cases</text><path d="M405 62 H 455" class="ar" marker-end="url(#ah)"/><use href="#i-admin" x="462" y="40" width="44" height="44"/><text x="484" y="100" class="m" text-anchor="middle">approvals page</text><text x="484" y="119" class="b" text-anchor="middle">administrator</text><text x="484" y="136" class="s" text-anchor="middle">approve or reject</text><path d="M511 62 H 561" class="ar" marker-end="url(#ah)"/><use href="#i-lock" x="568" y="40" width="44" height="44"/><text x="590" y="100" class="m" text-anchor="middle">admit()</text><text x="590" y="119" class="b" text-anchor="middle">final gate</text><text x="590" y="136" class="s" text-anchor="middle">all or nothing</text><path d="M617 62 H 667" class="ar" marker-end="url(#ah)"/><use href="#i-db" x="674" y="40" width="44" height="44"/><text x="696" y="100" class="m" text-anchor="middle">kb_cases</text><text x="696" y="119" class="b" text-anchor="middle">knowledge base</text><text x="696" y="136" class="s" text-anchor="middle">Gate 1 retrains</text></svg><figcaption>Figure 7. Import pipeline. Every new case passes three automated checks and an administrator before it reaches the knowledge base.</figcaption></figure>
+<h3><span class="n">15.2</span>Gate 4: verification</h3>
+<p>Gate 4 (<code>ai/gate-4/index.js</code>) asks Qwen to compare each draft with its source and with the four most similar existing cases: whether the symptoms match, whether the resolution is documented in the source and can be acted on, whether the area is right, and whether the draft duplicates or contradicts an existing case. The verdict is pass, revise or reject. Qwen may reword the subject or symptoms only with words from the source, may change the area only when keyword search agrees, and may never change the resolution.</p>
+<p>Similarity thresholds in code back up the model. A vector similarity of 0.97 or more to an existing case blocks the draft; 0.92 to 0.97 flags it for a person to confirm that it adds a different fix. Qwen's claims of a duplicate or conflict count only when the similarity is at least 0.85. A draft ends in one of three states: Ready, Needs attention or Blocked. Editing a draft reruns the verification, and stale verification is repeated at import.</p>
+<h3><span class="n">15.3</span>Duplicates</h3>
+<p>Existing cases are protected at three points: when drafting (the same case ID, or identical symptoms and resolution, blocks the draft), in Gate 4 (near-duplicates by meaning), and in the final gate. Selecting two copies of the same case in one approval is refused.</p>
+<h3><span class="n">15.4</span>Approval and the final gate</h3>
+<p>Drafts wait on the approvals page with the submitter, the source and the verification flags. <code>importCases()</code> is the only path into the knowledge base. Its final <code>admit()</code> step checks again for personal data and exact duplicates, runs Gate 1 on the final text (unsafe is always refused; other non-genuine labels need an administrator), and checks for near-duplicates against the database and within the batch. The step is all or nothing: if any case fails, nothing is imported. Approved cases are embedded, inserted into Postgres and appended with their verification record to <code>data/imported/cases.jsonl</code>, from which a fresh database is restored.</p>
+<h3><span class="n">15.5</span>New issue areas</h3>
+<p>A draft is treated as a new kind of issue when Qwen finds no existing area that fits, or when its case ID uses an unknown area prefix, unless it closely matches cases in an existing area. The new area is named from the SAP module, Qwen's suggestion or the main words of the subject, and is created together with its first case; retrieval hints and queue routing are generated automatically. New knowledge is never filed under a general catch-all area.</p>
+<h3><span class="n">15.6</span>Data files</h3>
+<p>The knowledge-base page lists the source CSV files and the imported uploads with their area and case counts. An administrator can delete a file: its cases are removed, the file is moved to a trash folder from which it can be recovered, empty areas are dropped and Gate 1 is retrained.</p>
+
+<h2 class="page"><span class="n">16</span>Accounts, roles and security</h2>
+<h3><span class="n">16.1</span>Roles</h3>
+<table>
+<thead><tr><th>Role</th><th>Permissions</th></tr></thead>
+<tbody>
+<tr><td>user</td><td>Resolve tickets (typed, screenshot or voice) and give feedback.</td></tr>
+<tr><td>manager</td><td>As user, plus draft uploads (ticket import, documents, Magic import), which always wait for an administrator.</td></tr>
+<tr><td>admin</td><td>All functions: verify, create and delete users; change roles; grant or revoke knowledge-base access; approve uploads; view and delete the ticket history; run Gate 1 retraining and the Gate 1 review queue.</td></tr>
+</tbody></table>
+<p>Access to browse the knowledge base is a separate grant (<code>kb_access</code>: none, requested or granted). Users and managers cannot browse the knowledge base until they request access and an administrator grants it, and the grant can be revoked at any time.</p>
+<h3><span class="n">16.2</span>Authentication</h3>
+<table>
+<thead><tr><th>Mechanism</th><th>Implementation</th></tr></thead>
+<tbody>
+<tr><td>Accounts</td><td>A <code>users</code> table with case-insensitive unique usernames, a role, a verified flag and the knowledge-base access state. Sign-ups choose User or Manager and start unverified; an admin role in the request is ignored.</td></tr>
+<tr><td>Passwords</td><td>scrypt with a random salt per user, stored as <code>scrypt$N$r$p$salt$hash</code> and compared in constant time.</td></tr>
+<tr><td>Sessions</td><td>A signed HttpOnly cookie valid for 7 days, keyed by <code>SESSION_SECRET</code> or a generated local key. Deleted or unverified users lose access on their next request.</td></tr>
+<tr><td>Access states</td><td>Signed out: login page or HTTP 401. Unverified: pending page or HTTP 403. Only the sign-in pages, authentication endpoints, health check and static assets are public.</td></tr>
+<tr><td>Administration</td><td>A separate administrator sign-in. Administrators cannot delete themselves or the last administrator. The installer creates <code>admin</code> with the password <code>root</code>; the command-line tool manages users and access.</td></tr>
+<tr><td>Sign-in throttling</td><td>After 10 failed sign-ins in 15 minutes for an address and username, further attempts are refused for the rest of the window.</td></tr>
+</tbody></table>
+<h3><span class="n">16.3</span>Request handling</h3>
+<p>Writes authenticated by cookie must be JSON from the application's own origin, which prevents cross-site request forgery. Every endpoint has a body size limit, and ticket text and fields are validated. The expensive endpoints, including OCR, voice and Magic import, are rate-limited per user with a sliding window (<code>RATE_LIMIT_PER_MIN</code>, default 60) and return HTTP 429 with <code>Retry-After</code>; the interface reports the limit and continues with each stage's fallback. All database access uses parameterised queries. Rendered values are escaped by React, or by <code>esc()</code> and <code>textContent</code> on the classic pages, and links are rendered only when they begin with <code>https://</code>.</p>
+<h3><span class="n">16.4</span>Model-specific controls</h3>
+<ul>
+<li>User, OCR, transcript and web text is quoted and marked as untrusted in every prompt. Prompts are built only on the server, and web text containing injection phrases, scripts or URLs is rejected as evidence.</li>
+<li>Wherever its input is untrusted, the model may only select, cut or quote, and code checks the result against the source.</li>
+<li>Schema-constrained output with ID enumerations prevents invented citations during decoding.</li>
+<li>Gate 1 runs on every endpoint, so an unsafe request cannot reach the model through another route.</li>
+<li>Gate 1 never trains on its own unreviewed predictions.</li>
+<li>Questions never ask for personal data; personal data is redacted on input and import, and private identifiers are blocked in drafts. Replies are drafted, not sent.</li>
+</ul>
+
+<h2 class="page"><span class="n">17</span>Frontend</h2>
+<p>The main interface is a Next.js App Router application served by the same Node process as the API. The ticket flow is a framework-independent module (<code>frontend/lib/pipeline.js</code>) that communicates with the page through a small interface (<code>mode</code>, <code>view</code>, <code>trace</code>, <code>last</code>), so the same module runs in React and in unit tests.</p>
+<table>
+<thead><tr><th>Page</th><th>Content</th></tr></thead>
+<tbody>
+<tr><td>Resolve a ticket</td><td>A progress panel above the ticket input, holding an animated figure and a horizontal progress bar of the stages, with stages not yet reached shown in grey. The figure acts out the current stage: it waves while idle, raises a hand while asking, searches with a magnifier, writes on a clipboard while drafting, ticks off citations, holds a globe during web search, and cheers, shrugs or droops at the end. Below it are the ticket entry with the "raised by" role, screenshot and voice input, sample tickets, the AI switch and the web search option. The result shows the decision with its confidence and reasons, the issue fields, the cited diagnosis and steps with support flags, case cards, a reply that can be copied, web sources with tier badges and feedback buttons.</td></tr>
+<tr><td>Gate interactions</td><td>Follow-up question cards (options, Other, skip, Proceed anyway), the notice for tickets outside SAP SuccessFactors, the red BLOCKED banner and the rejection message for nonsense.</td></tr>
+<tr><td>Knowledge base</td><td>Cases filtered by area or search, a filter for imported cases, the data files panel and an area overview (with knowledge-base access).</td></tr>
+<tr><td>Import and review</td><td>Ticket import (drop or paste, column mapper, draft review with verification flags, inline editing with revalidation) and Magic import; both request administrator approval.</td></tr>
+<tr><td>Ticket history</td><td>Administrators only: summary figures, search, CSV export, red rows for blocked tickets, bulk deletion, and a Gate 1 label column for labelling any ticket for training.</td></tr>
+<tr><td>Administration</td><td>Users, roles and knowledge-base access; upload approvals with verification details; and the Gate 1 panel with retraining status and Retrain now, holdout results per issue area, the pass-rate monitor and its alert, and the review queue filtered by signal.</td></tr>
+<tr><td>Architecture</td><td>A page in the application describing the architecture and the roles.</td></tr>
+</tbody></table>
+<p>The figure carries a text label for its current activity, and its looping animations stop when the operating system asks for reduced motion. The INK Business Solutions colours and type are defined as CSS variables, and the sidebar shows the complete INK logo. If the Next.js build is missing, pages compile on demand; if Next.js cannot start, <code>/</code> redirects to the classic interface under <code>/fallback/</code>.</p>
+
+<h2><span class="n">18</span>Data model and persistence</h2>
+<table>
+<thead><tr><th>Table</th><th>Columns and purpose</th></tr></thead>
+<tbody>
+<tr><td>kb_categories</td><td><code>code</code>, <code>name</code>: issue areas, including those created by imports.</td></tr>
+<tr><td>kb_cases</td><td><code>id</code> (for example SF-04-001), <code>kba</code>, <code>category</code>, <code>module</code>, <code>subject</code>, <code>symptoms</code>, <code>cause</code>, <code>fix</code>, <code>url</code>, <code>embedding vector(dim)</code>, <code>embed_model</code>, <code>imported</code>, <code>updated_at</code>; HNSW cosine index on <code>embedding</code>.</td></tr>
+<tr><td>tickets</td><td><code>text</code>, <code>raised_by</code>, <code>mode</code>, <code>decision</code> (auto, review, escalate, blocked), <code>confidence</code>, <code>priority</code>, <code>case_ids[]</code>, <code>feedback</code>, <code>created_at</code>.</td></tr>
+<tr><td>users</td><td><code>username</code>, <code>role</code> (user, manager, admin), <code>password_hash</code>, <code>verified</code>, <code>kb_access</code> (none, requested, granted), <code>created_at</code>.</td></tr>
+<tr><td>gate1_feedback</td><td>The Gate 1 review queue, one row per wording (<code>text_key</code>, the SHA-256 of the normalised text): <code>text</code>, <code>predicted</code>, <code>probability</code>, <code>signal</code>, <code>ticket_id</code>, <code>hits</code>, <code>status</code> (pending, labelled, dismissed), <code>label</code>, <code>reviewed_by</code>, <code>reviewed_at</code>, <code>trained_at</code>.</td></tr>
+<tr><td>gate1_daily</td><td>Gate 1 decisions per <code>day</code>, <code>model</code> and <code>label</code> (counts only, no ticket text), for the pass-rate monitor.</td></tr>
+<tr><td>eval_runs</td><td>A summary of each evaluation run, so that reports show the change since the previous run.</td></tr>
+</tbody></table>
+<p>The server creates <code>users</code>, <code>gate1_feedback</code> and <code>gate1_daily</code> at startup if they are missing, so databases created before these features need no migration. The following files are the records from which the system is rebuilt:</p>
+<ul>
+<li><code>data/raw/Issue_NN_*.csv</code>: curated source cases, one file per issue area;</li>
+<li><code>data/kb.json</code>: generated from the CSV files and read by the database loader;</li>
+<li><code>data/imported/cases.jsonl</code>: an append-only record of approved imports with their verification data;</li>
+<li><code>ai/gate-1/tickets.csv</code>: labelled training and evaluation data for the classifier;</li>
+<li><code>ai/gate-1/model/gate1.joblib</code> and <code>gate1.meta.json</code>: the live classifier and its holdout manifest (generated, never shipped);</li>
+<li><code>ai/gate-1/results/Gate1.xlsx</code>: the evaluation workbook of the last accepted retrain.</li>
+</ul>
+<p>The loader is idempotent. It applies the schema, upserts categories and cases, embeds only new or changed cases (or all cases if the embedding model changed), restores imported cases on a fresh database, and refuses CSV IDs that collide with uploaded cases.</p>
+
+<h2 class="page"><span class="n">19</span>Runtime and operations</h2>
+<h3><span class="n">19.1</span>Starting the system</h3>
+<p><code>scripts/dev.js</code> (<code>npm run dev</code>, also called by <code>start.cmd</code>, <code>start.command</code> and <code>start.sh</code>) starts the services in one terminal in this order:</p>
+<ol>
+<li>Ollama, located through a cross-platform search (portable copy, macOS application bundle, Windows per-user install or PATH);</li>
+<li>the database (<code>scripts/db-server.mjs</code>): PGlite with pgvector behind a Postgres wire-protocol socket on loopback;</li>
+<li>SearXNG, if installed, with the project's settings file;</li>
+<li>the application, after rebuilding the frontend if any page or source file is newer than the last build.</li>
+</ol>
+<p>A service already listening on its port is reused and left running on exit. Ctrl+C stops everything the script started, in reverse order; the database receives a stop message and flushes its files. If any service exits unexpectedly, including the application, the whole stack is shut down and the log file is named.</p>
+<h3><span class="n">19.2</span>Operations</h3>
+<p><code>/api/health</code> reports the model mode and models, database status, case count, embedding coverage, web search availability, OCR and voice availability, the rate limit and the Gate 1 retraining status. <code>/api/admin/gate1</code> adds the pass-rate monitor and the review-queue counts for administrators. Service logs are written to <code>.local/*.log</code> and the retraining log to <code>.local/gate1/retrain.log</code>. In network mode the application serves colleagues on the local network; <code>--local</code> binds it to loopback. Ollama, the database and SearXNG always stay on loopback. The command-line tool lists, creates and deletes users, sets roles, grants or revokes knowledge-base access and changes passwords.</p>
+<h3><span class="n">19.3</span>Configuration</h3>
+<table>
+<thead><tr><th>Group</th><th>Settings</th></tr></thead>
+<tbody>
+<tr><td>Core</td><td><code>OLLAMA_MODEL</code>, database URL, embedding provider and model, <code>RATE_LIMIT_PER_MIN</code>, <code>SESSION_SECRET</code>, <code>WEB_SEARCH</code>, <code>STT_MODEL</code>, <code>LLM_OFF</code>, <code>MOCK_LLM</code>.</td></tr>
+<tr><td>Gate 1 retraining</td><td><code>GATE1_RETRAIN</code> (on by default), <code>GATE1_PYTHON</code>.</td></tr>
+<tr><td>Gate 1 holdout</td><td><code>GATE1_HOLDOUT_PCT</code> (15), <code>GATE1_HOLDOUT_MIN_AREA</code> (5). Changing either changes which cases are held out.</td></tr>
+<tr><td>Gate 1 feedback and monitor</td><td><code>GATE1_FEEDBACK_BATCH</code> (10 labels per retrain), <code>GATE1_PASS_ALERT</code> (0.10), <code>GATE1_MONITOR_MIN</code> (50 tickets per model).</td></tr>
+</tbody></table>
+
+<h2><span class="n">20</span>Installer and packaging</h2>
+<p><code>npm run package</code> builds a single zip file containing the application code and the raw data only: the issue CSV files and Gate 1's labelled training tickets. The build is refused if any other data file is present. Nothing generated or machine-specific is included: no database, embeddings, trained model or holdout manifest, website build, dependencies, logs, <code>.env</code>, ticket history or accounts. The zip writer stores UTF-8 names and Unix permissions, so the macOS and Linux launchers remain executable.</p>
+<p>Launchers for each platform (<code>install.cmd</code>, <code>install.command</code>, <code>install.sh</code>) check for Node.js 22 or later, offer to install it or open the download page, and then start a wizard (<code>installer/install.js</code>) that explains each step before running it.</p>
+<table>
+<thead><tr><th style="width:6%">#</th><th style="width:22%">Step</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td style="width:6%">1</td><td>Node.js</td><td>Checks the version.</td></tr>
+<tr><td>2</td><td>Python 3.11+</td><td>Probes platform launchers and install locations, resolves the actual interpreter, and offers installation or guidance.</td></tr>
+<tr><td>3</td><td>App packages</td><td><code>npm ci</code> from the lockfile.</td></tr>
+<tr><td>4</td><td>Python environment</td><td>Creates a virtual environment and installs Gate 1's pinned requirements.</td></tr>
+<tr><td>5</td><td>Ollama</td><td>Detects an existing install or server, or offers the official package, a portable download or manual installation.</td></tr>
+<tr><td>6</td><td>Qwen model</td><td>Starts Ollama temporarily if necessary and pulls the model.</td></tr>
+<tr><td>7</td><td>Configuration</td><td>Writes <code>.env</code> from the template with the local database URL.</td></tr>
+<tr><td>8</td><td>Knowledge base</td><td>Starts the local database, builds <code>kb.json</code>, and loads and embeds the cases.</td></tr>
+<tr><td>9</td><td>Administrator</td><td>Creates or resets the verified administrator <code>admin</code>.</td></tr>
+<tr><td>10</td><td>Gate 1</td><td>Trains the classifier from the bundled tickets and writes its holdout manifest.</td></tr>
+<tr><td>11</td><td>Web search</td><td>Optional SearXNG setup on any platform.</td></tr>
+<tr><td>12</td><td>Website</td><td>Production Next.js build.</td></tr>
+</tbody></table>
+<p>Completed steps are recorded in <code>.local/install-state.json</code>, so an interrupted installation resumes where it stopped. On any failure the user can try again, skip or quit, and temporary services are always stopped. <code>--yes</code> runs the installer without prompts. The final summary shows the start command and the administrator credentials.</p>
+
+<h2 class="page"><span class="n">21</span>Evaluation and testing</h2>
+<h3><span class="n">21.1</span>Evaluation suite</h3>
+<p>The Python evaluation in <code>tests/eval/</code> calls the running agent's HTTP API instead of reimplementing it, so it measures the actual pipeline. Each run is stored in <code>eval_runs</code>, and its report shows the change since the previous run. Retrieval is evaluated in keyword, vector and hybrid modes, optionally with Qwen rewrites, on 40 gold tickets mapped to their resolving case; the metrics are Hit@1, Hit@3, Hit@6, mean reciprocal rank and issue-area accuracy per area, with every miss listed. Faithfulness is measured with the RAGAS faithfulness metric [8] using a local Qwen judge, together with checks that all citations fall inside the supplied context and that the expected case was retrieved and cited. Every accepted Gate 1 retrain produces its own evaluation over the validation, test, handwritten challenge and independent sets, the interface samples and the frozen holdout, with confusion matrices, gate accuracy, false accepts and rejects, unsafe pass-through and holdout pass rates per area, in one workbook.</p>
+<h3><span class="n">21.2</span>Automated tests</h3>
+<table>
+<thead><tr><th>Suite (<code>node:test</code>)</th><th>Coverage</th></tr></thead>
+<tbody>
+<tr><td>Engine</td><td>Retrieval accuracy on gold paraphrases, issue-area accuracy and the citation verifier.</td></tr>
+<tr><td>Gate 1</td><td>Screening on every API route; unsafe, nonsense and unrelated outcomes; failing closed without Python.</td></tr>
+<tr><td>Routing and frontend</td><td>The classic and Next.js pipelines: blocked and rejected handling, logging rules, clarification, web-only mode and Proceed anyway.</td></tr>
+<tr><td>Relevance</td><td>Gate 3 topic and symptom matching.</td></tr>
+<tr><td>Web search and resolution</td><td>Source tiers, the SAP filter, KBA parsing, fetch restrictions, grounding scores and <code>assess()</code> decisions.</td></tr>
+<tr><td>KB review and final gate</td><td>Draft states, unsafe blocking, the approval flow and the all-or-nothing final gate.</td></tr>
+<tr><td>OCR, voice and Magic import</td><td>Screenshot and speech drafting checks, the SuccessFactors check, rewrite verification and the restricted fetcher, using stand-in engines and a local test server.</td></tr>
+<tr><td>Users, roles, API, case sheet, Ollama</td><td>Accounts, roles and knowledge-base access, sessions, endpoint contracts, CSV parsing and the model client.</td></tr>
+</tbody></table>
+<p>The tests use a mock model, stand-in OCR and speech engines and an offline word-hashing embedder, so they need neither model downloads nor internet access. Database and API tests run against a scratch database selected with <code>TEST_DATABASE_URL</code>.</p>
+
+<h2><span class="n">22</span>Limitations, further work and conclusion</h2>
+<h3><span class="n">22.1</span>Limitations</h3>
+<ul>
+<li>Qwen 2.5 1.5B was chosen so that the system runs on laptops. It follows instructions well under strict schemas but reasons less well than larger models, which is why the deterministic checks are strict. A larger local model can be configured with one setting.</li>
+<li>Step and root-cause support are measured by word and phrase overlap. This resists invented content but can under-credit correct paraphrases, sending answers to review, and cannot judge entailment.</li>
+<li>The gold tickets and much of the classifier's training data reuse knowledge-base wording. Gate 1 is noticeably weaker on independently written tickets than on its templated test set. The frozen holdout and administrator-labelled tickets now measure this, but only as quickly as imports and labels accumulate.</li>
+<li>Nonsense or unsafe tickets that Gate 1 wrongly passes are found only when someone reports the answer or an administrator labels them from the history; the pass-rate monitor indicates when to look.</li>
+<li>The vague-request check uses a fixed list of 28 phrasings and a ten-word limit, and does not learn from retraining.</li>
+<li>Retrieval confidence is based on BM25. Vector similarity is reported but does not contribute to confidence or to the decision to ask questions.</li>
+<li>The RAGAS judge defaults to the same model family as the generator.</li>
+<li>Network mode uses plain HTTP and is meant for trusted networks; TLS requires a reverse proxy. Browsers also refuse microphone recording over plain HTTP away from <code>localhost</code>.</li>
+<li>OCR keeps 2,000 characters, voice is English only and limited to 90 seconds, and Magic import reads at most 40 sections and needs a text layer in PDFs.</li>
+<li>The web fallback depends on public search engines, which can throttle keyless traffic.</li>
+</ul>
+<h3><span class="n">22.2</span>Further work</h3>
+<ul>
+<li>Class-balanced Gate 1 training (class weights and a cap on genuine rows derived from the knowledge base) and generated nonsense negatives, to keep the class mix stable as imports grow.</li>
+<li>A fixed accuracy floor in the Gate 1 guard, in addition to the comparison with the previous model.</li>
+<li>A cross-encoder reranker, such as BGE-reranker, over the fused top 20.</li>
+<li>A faithfulness check based on a language model or natural-language inference alongside the lexical verifier.</li>
+<li>Vector similarity and reranker scores in the retrieval confidence, calibrated on real tickets.</li>
+<li>Draft knowledge-base cases created from confirmed resolutions in the ticket log, through the same Gate 4 and approval path.</li>
+<li>Integration with ITSM tools (ServiceNow or Jira webhooks into the API) and single sign-on.</li>
+<li>An independent judge model for evaluation and a larger anonymised gold set.</li>
+</ul>
+<h3><span class="n">22.3</span>Conclusion</h3>
+<p>The agent combines a small local language model with controls that are mostly deterministic: a trained screening classifier, hybrid retrieval with rank fusion, a relevance check on the evidence, schema-constrained generation with citations, citation verification and a decision procedure that can only lower an outcome. A verified fallback to SAP documentation, an import path that ends with administrator approval, and supervised retraining of the classifier, measured on cases it has not seen, surround this core. Each answer can be traced to a source and each decision states its reasons. The whole system installs and runs on one machine without cloud services.</p>
+
+<h2 class="page">References</h2>
+<div class="refs">
+<p>[1] S. Robertson and H. Zaragoza, "The Probabilistic Relevance Framework: BM25 and Beyond," <i>Foundations and Trends in Information Retrieval</i>, vol. 3, no. 4, pp. 333–389, 2009.</p>
+<p>[2] G. V. Cormack, C. L. A. Clarke and S. Büttcher, "Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods," in <i>Proc. 32nd ACM SIGIR Conference</i>, 2009, pp. 758–759.</p>
+<p>[3] L. Gao, X. Ma, J. Lin and J. Callan, "Precise Zero-Shot Dense Retrieval without Relevance Labels," in <i>Proc. 61st Annual Meeting of the ACL</i>, 2023. arXiv:2212.10496.</p>
+<p>[4] S. Xiao, Z. Liu, P. Zhang and N. Muennighoff, "C-Pack: Packaged Resources to Advance General Chinese Embedding," arXiv:2309.07597, 2023.</p>
+<p>[5] Y. A. Malkov and D. A. Yashunin, "Efficient and Robust Approximate Nearest Neighbor Search Using Hierarchical Navigable Small World Graphs," <i>IEEE Transactions on Pattern Analysis and Machine Intelligence</i>, vol. 42, no. 4, pp. 824–836, 2020.</p>
+<p>[6] L. Prokhorenkova, G. Gusev, A. Vorobev, A. V. Dorogush and A. Gulin, "CatBoost: Unbiased Boosting with Categorical Features," in <i>Advances in Neural Information Processing Systems 31</i>, 2018.</p>
+<p>[7] Qwen Team, "Qwen2.5 Technical Report," arXiv:2412.15115, 2024.</p>
+<p>[8] S. Es, J. James, L. Espinosa-Anke and S. Schockaert, "RAGAS: Automated Evaluation of Retrieval Augmented Generation," in <i>Proc. 18th Conference of the EACL: System Demonstrations</i>, 2024. arXiv:2309.15217.</p>
+<p>[9] A. Radford, J. W. Kim, T. Xu, G. Brockman, C. McLeavey and I. Sutskever, "Robust Speech Recognition via Large-Scale Weak Supervision," in <i>Proc. 40th International Conference on Machine Learning</i>, 2023. arXiv:2212.04356.</p>
+<p>[10] P. Lewis et al., "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks," in <i>Advances in Neural Information Processing Systems 33</i>, 2020.</p>
+<p>[11] D. H. Wolpert, "Stacked Generalization," <i>Neural Networks</i>, vol. 5, no. 2, pp. 241–259, 1992.</p>
+</div>
+
+</body>
+</html>

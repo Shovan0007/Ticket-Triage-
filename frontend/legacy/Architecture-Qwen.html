@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qwen 2.5 1.5B | Service Desk architecture</title>
+<style>
+:root{color-scheme:light;--navy:#291e1b;--blue:#815f55;--amber:#edcfb5;--muted:#526477;--border:#d6e1ed}
+*{box-sizing:border-box}
+body{margin:0;background:#faf7f1;font:16px/1.55 "Segoe UI",system-ui,sans-serif;color:var(--navy)}
+header{background:var(--navy);color:white}
+.bar,main{max-width:1200px;margin:auto;padding:0 28px}
+.bar,.tools,.launch{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.bar{min-height:76px;padding-block:14px}
+.bar b{font-size:20px;margin-right:8px}.bar span{color:#bdcfe6}
+a{color:var(--blue)}.bar a{color:var(--navy);background:var(--amber);text-decoration:none;border-radius:24px;padding:10px 20px;font-weight:700}
+h1,h2,h3{line-height:1.15;margin:0;letter-spacing:-.025em}
+h1{font-size:clamp(34px,5vw,58px)}
+h2{font-size:26px}h3{font-size:20px}
+p{margin:8px 0 0;color:var(--muted)}
+.intro{padding:38px 0 28px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:24px}
+.intro p{max-width:60ch;font-size:18px}
+.kicker{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--blue);font-weight:750;margin-bottom:10px}
+dl{margin:0;padding:12px 20px;border:1px solid var(--border);background:white;border-radius:14px}
+dl div{display:flex;gap:20px;justify-content:space-between;font-size:14px;padding:7px 0}dl div+div{border-top:1px solid var(--border)}
+dt{color:var(--muted)}dd{font-weight:700;margin:0}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding:0;margin:18px 0 24px;list-style:none}
+.flow li{position:relative;display:flex;flex-direction:column;align-items:start;padding:20px;border:1px solid var(--border);border-radius:14px;background:#fff;min-width:0}
+.flow li:not(:last-child):after{position:absolute;right:-21px;top:48%;content:"\2192";width:22px;text-align:center;font-size:19px;color:#916f65;z-index:1}
+.flow li.llm{background:#f4ede5;border-color:#d4bfb2}
+.stage{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:16px}
+.stage b{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;color:white;background:var(--navy)}
+.llm .stage{color:var(--blue)}.llm .stage b{background:var(--blue)}
+.flow p{flex:1;font-size:15px;margin-bottom:16px;color:#604f48}
+.flow code{font-size:13px;background:#ffffffc9;border:1px solid var(--border);padding:4px 7px;overflow-wrap:anywhere}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:26px;border-block:1px solid var(--border);padding:22px 0}
+.side p,.launch p{font-size:15px}
+.launch{padding:22px 0}
+.launch>code{display:inline-block;color:#f5f8ff;background:var(--navy);padding:13px 20px;border-radius:9px;font-size:15px}
+details{background:#fff;border-radius:14px;border:1px solid var(--border);margin-bottom:36px}
+summary{cursor:pointer;padding:15px 20px;font-weight:700}
+.tools{justify-content:flex-end;padding:8px 15px;border-block:1px solid var(--border)}
+button{font:inherit;font-size:14px;font-weight:600;color:var(--blue);background:white;border:1px solid var(--border);border-radius:8px;padding:9px 16px;cursor:pointer}
+button:hover,.bar a:hover{filter:brightness(.94)}
+#viewport{overflow:auto;max-height:72vh}#wrap{overflow:hidden;margin:auto}
+@media(max-width:920px){.flow{grid-template-columns:repeat(2,1fr)}.flow li:nth-child(2):after{display:none}.intro{grid-template-columns:1fr}dl{max-width:440px}}
+@media(max-width:540px){
+ .flow,.side{grid-template-columns:1fr}.flow li:not(:last-child):after{display:block;right:48%;top:calc(100% - 5px);content:"\2193"}
+ .bar,main{padding-inline:16px}.bar span{display:none}.bar a{padding:8px 14px;font-size:14px}
+ .intro{padding:24px 0;gap:16px}.intro p{font-size:16px}.flow li{padding:16px}.stage{margin-bottom:9px}
+ .tools{justify-content:center}dl{padding-inline:12px}dl div{gap:12px;flex-wrap:wrap}
+}
+#board{position:relative;width:2370px;height:2433px;transform-origin:0 0;background:#fff}
+.sec{position:absolute;border:1.5px solid #c9d5e3;border-radius:14px;background:#f8fafd}
+.sec span{position:absolute;top:-30px;left:2px;font-weight:800;font-size:17px;white-space:nowrap}
+.title{position:absolute;font-size:44px;font-weight:800;line-height:1.1;color:#291e1b;white-space:nowrap}
+.desc{position:absolute;font-size:16px;line-height:1.5}
+.blk{position:absolute;border:1.5px solid;border-radius:10px;font-size:13.5px;line-height:1.38;display:flex;align-items:center;padding:8px 12px;box-sizing:border-box}
+.blk>div{width:100%} .blk b{font-weight:800}
+.pill{border-radius:999px;justify-content:center} .cloud{border-radius:60px;border-style:dashed}
+.database{border-radius:50% / 22px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:#f9f3ec;padding:0 3px;border-radius:3px}
+svg{position:absolute;left:0;top:0;pointer-events:none} svg text{font:600 12px "Segoe UI",sans-serif;fill:#291e1b}
+.layers{display:grid;gap:12px;margin:18px 0 8px}
+.layer{display:grid;grid-template-columns:150px 1fr;gap:16px;border:1px solid var(--border);border-radius:14px;background:#fff;padding:14px 18px;align-items:start}
+.layer>b{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--blue)}
+.layer ul{margin:0;padding-left:18px;font-size:14.5px;color:#604f48}.layer li{margin:2px 0}
+.layer.model{background:#f4ede5;border-color:#d4bfb2}
+table.roles{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-top:14px;font-size:14.5px}
+.roles th,.roles td{padding:11px 14px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.roles th{background:#f9f3ec;font-size:13px}.roles tr:last-child td{border-bottom:0}
+.roles td:first-child{font-weight:700;white-space:nowrap}
+.roles .y{color:#1e7a46;font-weight:700}.roles .n{color:#a33a3a}.roles .c{color:#814900;font-weight:600}
+.states{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 4px;font-size:14.5px}
+.states span{border:1px solid var(--border);background:#fff;border-radius:999px;padding:6px 14px;font-weight:600}
+.states i{font-style:normal;color:#916f65}
+.note{font-size:14px;color:#604f48;margin-top:10px}
+@media(max-width:700px){.layer{grid-template-columns:1fr}.roles{display:block;overflow-x:auto}}
+@media print{header,.tools,details,.launch{display:none}.flow{grid-template-columns:1fr 1fr}}
+h1,h2,h3,.title{font-family:Georgia,serif;font-weight:400}header{letter-spacing:.04em}body{overflow-wrap:anywhere}
+</style></head><body>
+<header><div class="bar">
+  <div>SERVICE DESK <span> / System architecture</span></div>
+  <a id="openApp" href="http://localhost:3000/">Open app &nearr;</a>
+</div></header>
+<main>
+  <section class="intro" aria-label="Overview">
+    <div>
+      <span class="kicker">SAP SuccessFactors &middot; Local language model &middot; Role-based access</span>
+      <h1>Service Desk architecture</h1>
+      <p>Tickets are screened, matched to known cases with hybrid search and answered by a local Qwen 2.5 1.5B model that may only use the cases it is given. New cases enter the knowledge base only after a manager drafts them and an administrator approves them. A ticket can be typed, read from a screenshot or spoken, and managers can add knowledge from almost any source with Magic import.</p>
+    </div>
+    <dl>
+      <div><dt>Ollama model</dt><dd><code>qwen2.5:1.5b</code></dd></div>
+      <div><dt>Embeddings</dt><dd>BGE-small (384-d)</dd></div>
+      <div><dt>Database</dt><dd>PostgreSQL + pgvector</dd></div>
+      <div><dt>Roles</dt><dd>admin &middot; manager &middot; user</dd></div>
+    </dl>
+  </section>
+
+  <section aria-labelledby="layersTitle">
+    <h2 id="layersTitle">System at a glance</h2>
+    <div class="layers">
+      <div class="layer"><b>Frontend</b><ul>
+        <li><b>Next.js app</b> (<code>frontend/</code>): Resolve, Knowledge Base, Import &amp; Review, Ticket History, Admin Console, sign-in pages. The sidebar shows only what the signed-in role may use. Resolve also takes a screenshot or a spoken ticket, and Import &amp; Review has the ticket import and <b>Magic import</b> side by side.</li>
+        <li><b>Classic HTML pages</b> (<code>frontend/legacy/</code>, served at <code>/fallback/</code>) with the same roles and rules, used if Next.js cannot start.</li></ul></div>
+      <div class="layer"><b>Node.js server</b><ul>
+        <li><code>backend/server.js</code>: one port for pages and the API. Every request needs a verified account, and every route checks the role on the server.</li>
+        <li><code>backend/src/users.js</code>: accounts, roles, signed session cookies, knowledge base access. <code>backend/src/kb-review.js</code>: drafting, approval queue. <code>backend/src/rate-limit.js</code>: per-user limits on model endpoints.</li>
+        <li><code>backend/src/ocr.js</code> and <code>backend/src/stt.js</code>: screenshot and voice reading. <code>backend/src/magic-import.js</code>, <code>backend/src/magic-gates.js</code> and <code>backend/src/fetch-page.js</code>: Magic import, with a guarded web page fetch that never reaches private networks.</li>
+        <li>Four gates: <b>Gate 1</b> CatBoost screens the ticket, <b>Gate 2</b> triage and ranking, <b>Gate 3</b> case relevance, <b>Gate 4</b> verifies every case before it joins the knowledge base.</li></ul></div>
+      <div class="layer model"><b>Models and search</b><ul>
+        <li><b>Qwen 2.5 1.5B</b> through local Ollama: clarifying questions, query rewrite, cited drafts, case drafting and verification.</li>
+        <li><b>BGE-small</b> embeddings for pgvector search. <b>SearXNG</b> (self-hosted) searches official SAP documentation when the knowledge base cannot answer.</li>
+        <li><b>Tesseract</b> (OCR) reads screenshots and <b>Whisper tiny.en</b> transcribes speech, both on the server. Each downloads one small model file on first use and then works offline.</li></ul></div>
+      <div class="layer"><b>Data</b><ul>
+        <li><b>PostgreSQL + pgvector</b>: cases and embeddings, tickets and feedback, <code>users</code> (role, verified, knowledge base access).</li>
+        <li>Files: bundled source CSVs, approved uploads in <code>data/imported</code>, pending drafts in <code>.local/kb-review</code>, deleted files in <code>data/trash</code>. Gate 1 retrains in the background after the knowledge base changes.</li></ul></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="flowTitle">
+    <h2 id="flowTitle">How a ticket becomes a draft</h2>
+    <ol class="flow">
+      <li>
+        <div class="stage"><b>1</b>Gate 1 &middot; CatBoost</div>
+        <h3>Screen the ticket</h3>
+        <p>Classifies it as genuine, unclear, unrelated, unsafe or nonsense. Unsafe tickets are blocked and logged. Nothing is searched for them.</p>
+        <code>POST /api/clarify</code>
+      </li>
+      <li class="llm">
+        <div class="stage"><b>2</b>Qwen &middot; Ollama</div>
+        <h3>Clarify and rewrite</h3>
+        <p>With no confident match, Qwen asks up to three questions with options. The answers refine a rewrite of the ticket used for search.</p>
+        <code>POST /api/rewrite</code>
+      </li>
+      <li>
+        <div class="stage"><b>3</b>BM25 + pgvector</div>
+        <h3>Find similar cases</h3>
+        <p>Keyword and vector rankings are fused. Gates 2 and 3 compare the original ticket with each case, then up to six cases are selected.</p>
+        <code>POST /api/retrieve</code>
+      </li>
+      <li class="llm">
+        <div class="stage"><b>4</b>Qwen &middot; Ollama</div>
+        <h3>Draft with citations</h3>
+        <p>The selected cases are loaded from PostgreSQL by ID. Qwen proposes steps, and every step must cite a case it was given.</p>
+        <code>POST /api/generate</code>
+      </li>
+      <li>
+        <div class="stage"><b>5</b>Verifier</div>
+        <h3>Check the evidence</h3>
+        <p>Cited IDs and wording are compared with the cases. Unsupported steps are flagged, and confidence decides auto-resolve, review or escalation.</p>
+        <code>backend/src/engine.js</code>
+      </li>
+      <li class="llm">
+        <div class="stage"><b>6</b>SearXNG + Qwen</div>
+        <h3>Search SAP documentation</h3>
+        <p>If the knowledge base cannot answer, official SAP sources are searched and each step is checked against the source page.</p>
+        <code>POST /api/web-answer</code>
+      </li>
+      <li>
+        <div class="stage"><b>7</b>PostgreSQL</div>
+        <h3>Save and learn</h3>
+        <p>The ticket, decision, case IDs and the requester&rsquo;s feedback are saved to the history.</p>
+        <code>POST /api/tickets</code>
+      </li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="inputTitle">
+    <h2 id="inputTitle">Other ways to enter a ticket</h2>
+    <p>Any signed-in user can skip typing. The input is turned into text on the server, redacted, and Qwen drafts a clean ticket into the input box. The person picks <b>Qwen&rsquo;s draft</b> or the text exactly as read, edits it if needed, and presses Resolve. From there it is an ordinary ticket.</p>
+    <div class="states"><span>Screenshot</span><i>&rarr;</i><span>Tesseract OCR</span><i>&rarr;</i><span>Qwen picks message, screen and code</span><i>&rarr;</i><span>Code checks them against the text</span><i>&rarr;</i><span>Ticket box</span></div>
+    <div class="states"><span>Voice</span><i>&rarr;</i><span>Whisper (browser sends 16 kHz audio)</span><i>&rarr;</i><span>Qwen cuts fillers</span><i>&rarr;</i><span>Code checks every word was said</span><i>&rarr;</i><span>Ticket box</span></div>
+    <p class="note">Qwen never writes freely here, because a small model invents details. For screenshots it only picks text out; for speech it may only cut. Anything that fails the check is dropped and the person gets the text as read. Images and audio are decoded in memory and never stored. <code>POST /api/ocr</code>, <code>POST /api/voice</code>.</p>
+  </section>
+
+  <section aria-labelledby="rolesTitle">
+    <h2 id="rolesTitle">Roles and what each can do</h2>
+    <p>Anyone can sign up as a <b>user</b> or <b>manager</b>, but every new account waits for an administrator to verify it. Administrator accounts are created only by an administrator or with <code>npm run users</code>. An administrator can change anyone&rsquo;s role at any time.</p>
+    <table class="roles"><thead><tr><th>Role</th><th>Tickets and history</th><th>Knowledge base</th><th>Uploads</th><th>Administration</th></tr></thead><tbody>
+      <tr><td>Admin</td>
+        <td><span class="y">Resolve tickets.</span> <b>Only role that can view</b> and delete the ticket history.</td>
+        <td><span class="y">Always can view</span> cases and data files. Can delete data files, which retrains Gate 1.</td>
+        <td><span class="y">Approves or rejects</span> manager uploads. Can import directly after Gate 4 checks.</td>
+        <td><span class="y">Create accounts</span> with any role, verify, change roles, delete users, <b>grant and revoke knowledge base access</b>, retrain Gate 1.</td></tr>
+      <tr><td>Manager</td>
+        <td><span class="y">Resolve tickets</span> and give feedback. <span class="n">No ticket history.</span></td>
+        <td><span class="n">Cannot view</span> until an administrator grants access. May <span class="c">request access</span>.</td>
+        <td><span class="y">Drafts and validates</span> uploads with Qwen (ticket import or Magic import), then <span class="c">sends them for admin approval</span>. Nothing joins the knowledge base until approved.</td>
+        <td><span class="n">None.</span></td></tr>
+      <tr><td>User</td>
+        <td><span class="y">Resolve tickets</span> and give feedback. <span class="n">No ticket history.</span></td>
+        <td><span class="n">Cannot view</span> until an administrator grants access. May <span class="c">request access</span>.</td>
+        <td><span class="n">Cannot upload.</span></td>
+        <td><span class="n">None.</span></td></tr>
+    </tbody></table>
+    <h3 style="margin-top:22px">Knowledge base access</h3>
+    <div class="states"><span>No access</span><i>request &rarr;</i><span>Requested</span><i>admin grants &rarr;</i><span>Granted</span><i>admin revokes at any time &rarr;</i><span>No access</span></div>
+    <p class="note">Access is per account and is checked on every request, so a revocation applies at once. Administrators always have access. A manager&rsquo;s upload access is separate from viewing: a manager can send drafts without ever seeing the knowledge base.</p>
+    <p class="note">The Resolve page still searches the case library to answer tickets, so the cases it cites appear in answers for every role. The Knowledge Base page, its data files and all uploads are what the roles above control.</p>
+    <h3 style="margin-top:22px">How an upload becomes a case</h3>
+    <div class="states"><span>Manager drafts</span><i>&rarr;</i><span>Gate 1 + Qwen draft</span><i>&rarr;</i><span>Gate 4 verification</span><i>&rarr;</i><span>Waits for admin</span><i>&rarr;</i><span>Approve &rarr; case added, Gate 1 retrains</span></div>
+    <p class="note">An administrator can reject a draft instead, which removes it from the queue. Blocked drafts (unsafe, duplicate, private data) cannot be sent at all.</p>
+  </section>
+
+  <section aria-labelledby="magicTitle">
+    <h2 id="magicTitle">Magic import</h2>
+    <p>Next to the ticket import, managers and administrators can add almost anything: a <b>PDF</b> (pdf.js), a <b>web address</b> (fetched by the server, then HTML parsing), a <b>screenshot</b> (OCR), an <b>audio file</b> (Whisper) or pasted text. The ticket import is unchanged, and both feed the same review list and approval.</p>
+    <ol class="flow">
+      <li>
+        <div class="stage"><b>1</b>Read</div>
+        <h3>Turn it into text</h3>
+        <p>PDF, page, image, audio or text become plain text. Names, e-mail addresses and passwords are redacted before any model sees it.</p>
+        <code>POST /api/kb/magic/read</code>
+      </li>
+      <li class="llm">
+        <div class="stage"><b>2</b>Qwen + vocabulary</div>
+        <h3>Is it SuccessFactors?</h3>
+        <p>Qwen must quote the sentence that shows the topic, and the text must use SuccessFactors terms. Other SAP products and unrelated text are refused, and nothing is drafted.</p>
+        <code>backend/src/magic-gates.js</code>
+      </li>
+      <li class="llm">
+        <div class="stage"><b>3</b>Qwen &middot; Ollama</div>
+        <h3>Rewrite into the schema</h3>
+        <p>Section by section, Qwen writes subject, symptoms, cause, steps, module and issue area, or a new issue area, and quotes the source for each fix.</p>
+        <code>backend/src/llm.js &middot; rewriteCases</code>
+      </li>
+      <li>
+        <div class="stage"><b>4</b>Code check</div>
+        <h3>Verify against the source</h3>
+        <p>The quote must be in the source, rewritten words must come from it, and any number, ID or acronym Qwen adds must appear there. A failing field falls back to the quote.</p>
+        <code>backend/src/magic-import.js</code>
+      </li>
+      <li>
+        <div class="stage"><b>5</b>Gates 1 to 4</div>
+        <h3>Validate</h3>
+        <p>Gate 1 classifies, Gate 4 verifies and checks duplicates and the issue area. Gate 2 shows the routing and Gate 3 flags a case a ticket would not select. Edits are checked again.</p>
+        <code>gate 1 &middot; gate 2 &middot; gate 3 &middot; gate 4</code>
+      </li>
+      <li>
+        <div class="stage"><b>6</b>Administrator</div>
+        <h3>Review and approve</h3>
+        <p>Drafts arrive selected in the same review list. The manager edits and sends them; an administrator approves, the final gate runs again, and Gate 1 retrains.</p>
+        <code>POST /api/kb/review</code>
+      </li>
+    </ol>
+    <p class="note">The server fetches web addresses only on public, standard web ports: loopback, private, link-local and cloud-metadata addresses are refused, including through redirects, and pages are limited to 5 MB and 12 seconds. Limits: 5 MB per file, audio up to 90 seconds, 2,000 characters from an image, and the first 40 sections of a long document.</p>
+  </section>
+  <section class="side" aria-label="Data and evaluation">
+    <div><h3>Knowledge base</h3><p>Starts with 500 SAP cases in 10 issue areas. Managers add more with the ticket import (CSV, Excel, JSON, text, HTML or PDF) or Magic import (also web addresses, screenshots and audio files). Qwen drafts each case from the source, Gate 4 verifies it, an administrator approves it, and BGE-small embeds it for pgvector search. A new kind of issue gets its own issue area automatically.</p></div>
+    <div><h3>Separate evaluation</h3><p>The Python scripts measure retrieval on 40 labeled tickets. Ragas uses Qwen as the default local judge. A model scoring its own answers can miss errors.</p></div>
+  </section>
+  <section class="launch">
+    <div><h3>Run the Windows workspace</h3><p>In PowerShell, open the project folder containing <code>package.json</code> and run this command.</p></div>
+    <code>npm.cmd run local</code>
+  </section>
+  <details id="diagram">
+    <summary>Explore the core ticket path by file</summary>
+    <div class="tools"><span id="z"></span><button id="fit" type="button">Fit to width</button><button id="full" type="button">Actual size</button></div>
+    <div id="viewport" tabindex="0" aria-label="Scrollable file map">
+<div id="wrap"><div id="board">
+<div class="sec" style="left:654px;top:390px;width:298px;height:148px"><span>1 · Browser</span></div>
+<div class="sec" style="left:260px;top:590px;width:1480px;height:476px"><span>2 · Node.js server: answers each ticket (npm start)</span></div>
+<div class="sec" style="left:1900px;top:580px;width:346px;height:496px"><span>3 · Local services and models</span></div>
+<div class="sec" style="left:260px;top:1146px;width:1480px;height:387px"><span>4 · Knowledge-base setup (npm run setup)</span></div>
+<div class="sec" style="left:260px;top:1613px;width:1120px;height:240px"><span>5 · Configuration and documentation</span></div>
+<div class="sec" style="left:1460px;top:1613px;width:298px;height:240px"><span>6 · Tests (npm test)</span></div>
+<div class="sec" style="left:260px;top:1933px;width:1480px;height:460px"><span>7 · Evaluation in Python (tests/eval/): measures the running agent</span></div>
+<div class="title" style="left:260px;top:50px;">Qwen 2.5 1.5B · SAP ticket triage by file</div>
+<div class="desc" style="left:260px;top:125px;width:1500px;">Detailed map of the core ticket path. Accounts, roles, the approval queue, clarifying questions and the SAP web search are described above and live in backend/src/users.js, backend/src/kb-review.js and backend/src/web-search.js. Screenshot and voice reading (backend/src/ocr.js, backend/src/stt.js) and Magic import (backend/src/magic-import.js, backend/src/magic-gates.js, backend/src/fetch-page.js) are described in the sections above. The browser calls the Node.js server. Its two model requests go to <b>Qwen 2.5 1.5B</b> through local Ollama. BGE-small creates vectors for pgvector search. For spreadsheets, frontend/legacy/import.js maps rows and backend/src/import-cases.js validates them before embedding and saving them in PostgreSQL. Solid arrows show the main data flow. Dashed arrows show connections to setup, configuration, tests and evaluation.</div>
+<div class="blk pill" style="left:260px;top:250px;width:250px;height:44px;background:#efe2d9;border-color:#815f55;text-align:center"><div>Runs when a ticket is answered</div></div>
+<div class="blk pill" style="left:534px;top:250px;width:250px;height:44px;background:#dcf3e4;border-color:#1e7a46;text-align:center"><div>Knowledge data</div></div>
+<div class="blk pill" style="left:808px;top:250px;width:250px;height:44px;background:#fdf0cf;border-color:#b7791f;text-align:center"><div>Setup and configuration</div></div>
+<div class="blk pill" style="left:1082px;top:250px;width:250px;height:44px;background:#f6eee6;border-color:#84756e;text-align:center"><div>Docs, tests, local services</div></div>
+<div class="blk rounded" style="left:678px;top:414px;width:250px;height:100px;background:#efe2d9;border-color:#815f55;text-align:left"><div><b>frontend/ (Next.js) and frontend/legacy/index.html</b><br>Ticket form, cited answer, knowledge base, history and admin pages by role</div></div>
+<div class="blk rounded" style="left:284px;top:614px;width:250px;height:100px;background:#efe2d9;border-color:#815f55;text-align:left"><div><b>backend/src/env.js</b><br>Loads settings from .env: OLLAMA_MODEL, DATABASE_URL, models</div></div>
+<div class="blk rounded" style="left:678px;top:614px;width:250px;height:100px;background:#efe2d9;border-color:#815f55;text-align:left"><div><b>backend/server.js</b><br>HTTP server: sign-in and role checks, then /api/clarify, /rewrite, /retrieve, /generate, /tickets</div></div>
+<div class="blk rounded" style="left:1072px;top:614px;width:250px;height:100px;background:#efe2d9;border-color:#815f55;text-align:left"><div><b>backend/src/prompts.js</b><br>The two prompts: SAP rewrite, and answer only from retrieved cases</div></div>
+<div class="blk rounded" style="left:1466px;top:614px;width:250px;height:100px;background:#efe2d9;border-color:#815f55;text-align:left"><div><b>backend/src/llm.js</b><br>Calls local Qwen 2.5 1.5B via Ollama and validates its JSON response</div></div>
+<div class="blk rounded" style="left:284px;top:778px;width:250px;height:100px;background:#efe2d9;border-color:#815f55;text-align:left"><div><b>backend/src/engine.js</b><br>BM25 + SAP synonyms, triage, rank fusion, citation check (also runs in the browser)</div></div>
+<div class="blk rounded" style="left:678px;top:778px;width:250px;height:100px;background:#efe2d9;border-color:#815f55;text-align:left"><div><b>backend/src/retrieve.js</b><br>Hybrid search: keyword and vector results merged into the top 6 cases</div></div>
+<div class="blk rounded" style="left:1072px;top:778px;width:250px;height:100px;background:#efe2d9;border-color:#815f55;text-align:left"><div><b>backend/src/embed.js</b><br>Turns tickets and cases into 384-number vectors (used by load-db.js too)</div></div>
+<div class="blk rounded" style="left:1466px;top:942px;width:250px;height:100px;background:#efe2d9;border-color:#815f55;text-align:left"><div><b>backend/src/db.js</b><br>All SQL: load cases, vector search, save tickets and feedback</div></div>
+<div class="blk rounded" style="left:1924px;top:604px;width:298px;height:120px;background:#efe2d9;border-color:#815f55;text-align:center"><div><b>Qwen 2.5 1.5B</b><br>Ollama on localhost:11434<br>Search rewrite and cited draft</div></div>
+<div class="blk cloud" style="left:1924px;top:768px;width:298px;height:120px;background:#f6eee6;border-color:#84756e;text-align:center"><div><b>BGE-small model</b><br>Local embeddings cached in .cache/models</div></div>
+<div class="blk database" style="left:1924px;top:932px;width:298px;height:120px;background:#dcf3e4;border-color:#1e7a46;text-align:center"><div><b>PostgreSQL + pgvector</b><br>kb_categories, kb_cases (+ vectors), tickets, eval_runs</div></div>
+<div class="blk rounded" style="left:284px;top:1170px;width:250px;height:250px;background:#dcf3e4;border-color:#1e7a46;text-align:left"><div><b>data/raw/Issue_NN_*.csv</b><br>10 files × 50 cases:<br>01 Future-dated job info<br>02 Role-based permissions<br>03 Time off balance<br>04 Insufficient balance<br>05 Leave approval workflow<br>06 Mandatory training<br>07 Job requisition visibility<br>08 Onboarding field mapping<br>09 Performance form routing<br>10 Compensation worksheets</div></div>
+<div class="blk rounded" style="left:678px;top:1245px;width:250px;height:100px;background:#fdf0cf;border-color:#b7791f;text-align:left"><div><b>scripts/build-kb.js</b><br>Parses the CSVs, rejects duplicate IDs, writes kb.json</div></div>
+<div class="blk rounded" style="left:1072px;top:1245px;width:250px;height:100px;background:#dcf3e4;border-color:#1e7a46;text-align:left"><div><b>data/kb.json</b><br>500 seed cases. Imported cases are stored in PostgreSQL.</div></div>
+<div class="blk rounded" style="left:1466px;top:1245px;width:250px;height:100px;background:#fdf0cf;border-color:#b7791f;text-align:left"><div><b>scripts/load-db.js</b><br>Creates tables, upserts cases, embeds only new or changed ones</div></div>
+<div class="blk rounded" style="left:1466px;top:1409px;width:250px;height:100px;background:#dcf3e4;border-color:#1e7a46;text-align:left"><div><b>backend/database/schema.sql</b><br>Tables, vector column and HNSW index, applied by load-db.js</div></div>
+<div class="blk rounded" style="left:1072px;top:1409px;width:250px;height:100px;background:#fdf0cf;border-color:#b7791f;text-align:left"><div><b>docker-compose.yml</b><br>Optional PostgreSQL 16 and pgvector in Docker</div></div>
+<div class="blk rounded" style="left:284px;top:1637px;width:250px;height:84px;background:#fdf0cf;border-color:#b7791f;text-align:left"><div><b>package.json</b><br>Dependencies and npm commands (db:up, setup, start, test)</div></div>
+<div class="blk rounded" style="left:558px;top:1637px;width:250px;height:84px;background:#fdf0cf;border-color:#b7791f;text-align:left"><div><b>package-lock.json</b><br>Exact dependency versions, generated by npm</div></div>
+<div class="blk rounded" style="left:832px;top:1637px;width:250px;height:84px;background:#fdf0cf;border-color:#b7791f;text-align:left"><div><b>.env.example</b><br>Template for .env: OLLAMA_MODEL, DATABASE_URL, model</div></div>
+<div class="blk rounded" style="left:1106px;top:1637px;width:250px;height:84px;background:#fdf0cf;border-color:#b7791f;text-align:left"><div><b>.gitignore</b><br>Keeps node_modules, .env and .cache out of Git</div></div>
+<div class="blk rounded" style="left:284px;top:1745px;width:250px;height:84px;background:#f6eee6;border-color:#84756e;text-align:left"><div><b>README.md</b><br>What it is, quick start, updating the KB</div></div>
+<div class="blk rounded" style="left:558px;top:1745px;width:250px;height:84px;background:#f6eee6;border-color:#84756e;text-align:left"><div><b>docs/DEVELOPMENT.md</b><br>Architecture and development guidelines</div></div>
+<div class="blk rounded" style="left:832px;top:1745px;width:250px;height:84px;background:#f6eee6;border-color:#84756e;text-align:left"><div><b>docs/FILES.md</b><br>What every file does, and which to edit</div></div>
+<div class="blk rounded" style="left:1484px;top:1637px;width:250px;height:84px;background:#f6eee6;border-color:#84756e;text-align:left"><div><b>tests/engine.test.js</b><br>Retrieval accuracy and citation-check tests</div></div>
+<div class="blk rounded" style="left:1484px;top:1745px;width:250px;height:84px;background:#f6eee6;border-color:#84756e;text-align:left"><div><b>tests/api.test.js</b><br>Postgres + API tests, mock LLM, offline embedder</div></div>
+<div class="blk rounded" style="left:284px;top:1957px;width:250px;height:100px;background:#f6eee6;border-color:#84756e;text-align:left"><div><b>tests/eval/retrieval_eval.py</b><br>Hit@1/3/6 and MRR for keyword, vector and hybrid search via /api/retrieve</div></div>
+<div class="blk rounded" style="left:678px;top:1957px;width:250px;height:100px;background:#dcf3e4;border-color:#1e7a46;text-align:left"><div><b>tests/eval/gold_tickets.csv</b><br>40 everyday-language tickets, each with the case that should answer it</div></div>
+<div class="blk rounded" style="left:1072px;top:1957px;width:250px;height:100px;background:#f6eee6;border-color:#84756e;text-align:left"><div><b>tests/eval/faithfulness_eval.py</b><br>Ragas faithfulness of Qwen&#x27;s answers (Qwen as judge) + citation checks</div></div>
+<div class="blk rounded" style="left:1466px;top:1957px;width:250px;height:100px;background:#f6eee6;border-color:#84756e;text-align:left"><div><b>tests/eval/common.py</b><br>Calls the agent&#x27;s API, reads Postgres, saves each run to eval_runs</div></div>
+<div class="blk rounded" style="left:678px;top:2121px;width:250px;height:100px;background:#f6eee6;border-color:#84756e;text-align:left"><div><b>tests/eval/reports/</b><br>Markdown + CSV for every run; summaries also kept in eval_runs</div></div>
+<div class="blk rounded" style="left:1466px;top:2121px;width:250px;height:100px;background:#f6eee6;border-color:#84756e;text-align:left"><div><b>tests/eval/test_eval.py</b><br>Offline self-test with a stand-in judge (no API key)</div></div>
+<div class="blk rounded" style="left:284px;top:2285px;width:250px;height:84px;background:#f6eee6;border-color:#84756e;text-align:left"><div><b>tests/eval/README.md</b><br>Setup, reading the numbers, week 3–4 intern task</div></div>
+<div class="blk rounded" style="left:678px;top:2285px;width:250px;height:84px;background:#fdf0cf;border-color:#b7791f;text-align:left"><div><b>tests/eval/requirements.txt</b><br>Pinned Python packages: ragas, requests, psycopg</div></div>
+<svg width="2370" height="2433"><defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#291e1b"/></marker></defs>
+<path d="M803,514 L803,614" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<path d="M678,664 L534,664" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="563" y="653" width="86" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="606" y="668" text-anchor="middle">reads .env</text>
+<path d="M928,664 L1072,664" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="943" y="653" width="115" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1000" y="668" text-anchor="middle">builds prompts</text>
+<path d="M1322,664 L1466,664" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="1347" y="653" width="93" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1394" y="668" text-anchor="middle">prompt text</text>
+<path d="M1716,664 L1924,664" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="1755" y="653" width="129" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1820" y="668" text-anchor="middle">rewrite + answer</text>
+<path d="M803,714 L803,778" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<path d="M678,828 L534,828" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="549" y="817" width="115" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="606" y="832" text-anchor="middle">keyword search</text>
+<path d="M928,828 L1072,828" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="943" y="817" width="115" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1000" y="832" text-anchor="middle">embeds queries</text>
+<path d="M1322,828 L1924,828" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="1551" y="817" width="144" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1623" y="832" text-anchor="middle">runs model locally</text>
+<path d="M803,878 L803,992 L1466,992" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="1081" y="981" width="108" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1134" y="996" text-anchor="middle">vector search</text>
+<path d="M1716,992 L1924,992" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="1802" y="981" width="36" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1820" y="996" text-anchor="middle">SQL</text>
+<path d="M534,1295 L678,1295" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="567" y="1284" width="79" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="606" y="1300" text-anchor="middle">parsed by</text>
+<path d="M928,1295 L1072,1295" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="971" y="1284" width="57" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1000" y="1300" text-anchor="middle">writes</text>
+<path d="M1322,1295 L1466,1295" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="1362" y="1284" width="64" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1394" y="1300" text-anchor="middle">read by</text>
+<path d="M1716,1295 L2073,1295 L2073,1052" fill="none" stroke="#291e1b" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#h)"/>
+<rect x="1834" y="1284" width="122" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1894" y="1300" text-anchor="middle">cases + vectors</text>
+<path d="M1591,1409 L1591,1345" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<path d="M678,2007 L534,2007" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="549" y="1996" width="115" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="606" y="2012" text-anchor="middle">all 40 tickets</text>
+<path d="M928,2007 L1072,2007" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="957" y="1996" width="86" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1000" y="2012" text-anchor="middle">10 per run</text>
+<path d="M409,2057 L409,2171 L678,2171" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="515" y="2160" width="57" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="544" y="2176" text-anchor="middle">writes</text>
+<path d="M1197,2057 L1197,2171 L928,2171" fill="none" stroke="#291e1b" stroke-width="2" marker-end="url(#h)"/>
+<rect x="1034" y="2160" width="57" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1062" y="2176" text-anchor="middle">writes</text>
+<path d="M260,1733 L200,1733 L200,664 L284,664" fill="none" stroke="#291e1b" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#h)"/>
+<rect x="-2" y="1188" width="194" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="95" y="1203" text-anchor="middle">.env settings + npm start</text>
+<path d="M1758,1733 L1820,1733 L1820,1086 L409,1086 L409,878" fill="none" stroke="#291e1b" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#h)"/>
+<rect x="1054" y="1075" width="122" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1114" y="1090" text-anchor="middle">npm test checks</text>
+<path d="M1740,2163 L1850,2163 L1850,1120 L1000,1120 L1000,1066" fill="none" stroke="#291e1b" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#h)"/>
+<rect x="1767" y="1630" width="165" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="1850" y="1646" text-anchor="middle">calls the agent&#x27;s API</text>
+<path d="M1000,2393 L1000,2430 L2290,2430 L2290,992 L2222,992" fill="none" stroke="#291e1b" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#h)"/>
+<rect x="2229" y="1700" width="122" height="22" rx="4" fill="#fff" stroke="#e5dacc"/><text x="2290" y="1716" text-anchor="middle">saves eval_runs</text>
+</svg></div></div>
+    </div>
+  </details>
+</main>
+<script>
+if(location.protocol!=='file:'){document.getElementById('openApp').href='/';}
+const board=document.getElementById('board'), wrap=document.getElementById('wrap');
+const viewport=document.getElementById('viewport'), diagram=document.getElementById('diagram');
+function scaleTo(s){
+ board.style.transform='scale('+s+')';
+ wrap.style.width=Math.ceil(2370*s)+'px';
+ wrap.style.height=Math.ceil(2433*s)+'px';
+ document.getElementById('z').textContent=Math.round(100*s)+'%';
+}
+function fit(){if(diagram.open)scaleTo(Math.min(1,viewport.clientWidth/2370))}
+document.getElementById('fit').onclick=fit;
+document.getElementById('full').onclick=()=>scaleTo(1);
+diagram.addEventListener('toggle',fit);
+addEventListener('resize',fit);
+</script></body></html>

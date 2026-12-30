@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" href="/favicon.ico">
+<title>Service Desk | Qwen 2.5 1.5B</title>
+<meta name="description" content="Resolve SAP SuccessFactors tickets with local Qwen 2.5 1.5B through Ollama. Inspect similar cases, cited steps and the draft reply.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#08182c);--ink:light-dark(#142030,#eef3f9);--mute:light-dark(#556273,#a9bcd3);--line:light-dark(#dbe3ec,#1e3a5f);--plane:light-dark(#f6f8fb,#0c2340);--soft:light-dark(#eef3f9,#0f2a4a);--yel:#f2a516;--navy:#0c2340;--brand:light-dark(#1f5fbf,#7fb0f0);--ok:light-dark(#17703a,#6fd394);--warn:light-dark(#8a5a00,#f0c04a);--bad:light-dark(#a3261c,#ff8b7e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;line-height:1.1;margin:0;letter-spacing:-.01em}a{color:var(--brand)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:transparent;padding:0 16px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.lbl{font-size:13px;color:var(--mute)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff}header .brand{margin:0 0 6px;font-size:14px;color:#d6e2f0;letter-spacing:.02em}header .brand b{color:#fff;font-weight:800;font-size:16px;margin-right:4px}header .brand i{font-style:normal;color:var(--yel)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-top:22px}
+header h1{font-size:clamp(24px,3.2vw,34px)}
+.logos{background:#fff}
+header .logos .wrap{padding-block:0;flex-wrap:nowrap}
+.account{display:flex;gap:18px;align-items:center;font-size:14px;color:#526b82;margin-left:auto}.account a{color:#154f98;font-weight:600;text-decoration:none}.account a:hover{text-decoration:underline}
+header p{margin:6px 0 0;color:#becfe3;font-size:14px}
+.model{display:flex;align-items:center;gap:14px;border:1px solid #395573;border-radius:12px;padding:12px 18px;background:#142f51}
+.model svg{width:32px;height:32px;color:var(--yel);flex:none}
+.model span{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#becfe3;font-weight:700}
+.model strong{font-size:19px;overflow-wrap:anywhere}
+nav{display:flex;gap:8px;overflow-x:auto;width:100%}
+nav a{flex:none;text-decoration:none;padding:11px 12px;border-bottom:3px solid transparent;color:#c2d1e6;font-weight:600}nav a:hover{color:#fff}
+nav a[aria-current=page]{color:#fff;border-color:var(--yel)}
+@media(max-width:620px){
+ header .wrap{padding-top:16px;gap:10px}
+ .model{padding:8px 12px;gap:10px;width:100%}
+ .model svg{width:23px;height:23px}
+ .model div{display:flex;align-items:center;flex-wrap:wrap-reverse;gap:2px 12px}
+ .model strong{font-size:16px}.model span{font-size:10px;letter-spacing:.07em}
+ nav{gap:0;justify-content:space-between;flex-wrap:wrap}nav a{font-size:14px;padding:9px 3px}nav .wide{display:none}
+}
+</style>
+<header>
+<div class="logos"><div class="wrap">
+  <div id="account" class="account"></div>
+</div></div>
+<script src="/account.js" defer></script>
+<div class="wrap">
+  <div>
+    <p class="brand">Service Desk</p>
+    <h1>Ticket triage and resolution</h1>
+  </div>
+  <div class="model" role="status">
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <rect x="6" y="6" width="20" height="20" rx="4"/><rect x="11" y="11" width="10" height="10" rx="2"/>
+      <path d="M11 2v4m5-4v4m5-4v4M11 26v4m5-4v4m5-4v4M2 11h4m-4 5h4m-4 5h4m20-10h4m-4 5h4m-4 5h4"/>
+    </svg>
+    <div><span id="modelRuntime">Answer mode</span><strong id="modelName">Checking server&hellip;</strong></div>
+  </div>
+  <nav aria-label="Views"><a href="#resolve">Resolve<span class="wide"> a ticket</span></a><a href="#knowledge-base">Knowledge base</a><a href="#history">History</a><a href="/architecture" target="_blank" rel="noopener">Architecture</a></nav>
+</div></header>
+
+<style>
+.view{display:none}.view.on{display:block}
+#v-resolve .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0;min-height:calc(100vh - 162px)}
+@media(max-width:900px){#v-resolve .grid{grid-template-columns:minmax(0,1fr)}}
+.intake{background:var(--plane);padding:28px 24px;border-right:1px solid var(--line)}
+.intake label{display:block;font-weight:500;margin:0 0 6px}
+textarea{width:100%;min-height:170px;font-size:16px;padding:14px;border:1px solid var(--ink);border-radius:6px;background:var(--bg);resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select,input[type=search]{min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--ink);border-radius:6px;background:var(--bg)}
+.go{background:var(--yel);color:#0b1f3a;border-color:var(--yel);font-weight:700;padding:0 22px;border-radius:999px}.go:hover{background:#ffb733}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{min-height:36px;font-size:14px;border-color:var(--line);background:var(--bg);text-align:start;padding:6px 12px;line-height:1.3}
+.chip:hover{border-color:var(--brand);color:var(--brand)}
+.intake .opt{display:flex;margin:12px 0 0;gap:8px;align-items:center;font-size:14px;min-height:44px;cursor:pointer}
+.opt input{width:19px;height:19px;accent-color:#1f5fbf;margin:0}
+#aiNo{margin:0 0 8px;max-width:52ch}
+#runMode{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-weight:700;color:var(--brand);font-size:14px;overflow-wrap:anywhere}
+#runMode:before{content:"";display:inline-block;width:10px;height:10px;border:2px solid currentColor;border-radius:50%;flex:none}
+#runMode[data-kind=answer]{color:var(--ok)}
+#runMode[data-kind=answer]:before{background:currentColor}
+#runMode[data-kind=warning]{color:var(--warn)}
+#runMode[data-kind=preview]+.trace{display:none}
+.preview{padding:14px 18px;border-radius:10px;background:var(--soft);color:var(--ink);font-size:15px}
+.preview p{margin:3px 0 0}
+button:disabled{cursor:default;opacity:.6}
+@media(max-width:500px){.grid .intake,.grid .out{padding:18px 16px}.intake select{flex:1 1 160px}.intake .go{flex:1 1 150px}}
+.out{padding:28px 24px 40px}
+.cq{border:0;margin:20px 0 0;padding:0;min-width:0}
+.cq legend{font-weight:500;font-size:16px;margin:0 0 8px;padding:0}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt-b{min-height:40px;font-size:14px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;text-align:start;line-height:1.3}
+.opt-b:hover{border-color:var(--brand)}
+.opt-b[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--bg)}
+.cq input[type=text]{min-height:40px;font-size:15px;padding:0 12px;border:1px solid var(--ink);border-radius:6px;background:var(--bg);color:inherit;margin-top:8px;width:100%;max-width:440px}
+.tier{font-size:12px;font-weight:500;border:1px solid currentColor;border-radius:4px;padding:0 6px;margin-left:8px;white-space:nowrap}
+.tier.official{color:var(--ok)}.tier.community{color:var(--brand)}.tier.web{color:var(--warn)}
+</style>
+<main id="v-resolve" class="view">
+ <div class="grid">
+  <section class="intake" aria-label="New ticket">
+    <form id="f">
+      <label for="q">Describe the problem</label>
+      <textarea id="q" placeholder="e.g. My manager can't see job details for a new joiner who starts next month"></textarea>
+      <div class="row" id="shotRow" style="margin-top:8px" hidden>
+        <input type="file" id="shotFile" accept="image/png,image/jpeg" hidden>
+        <button type="button" class="small" id="shotBtn" title="Read the text of an error message from a screenshot. You can also paste an image into the box.">Attach screenshot</button>
+        <span class="lbl" id="shotNote" role="status"></span>
+      </div>
+      <div id="shotPick" class="row" style="margin-top:6px;gap:6px" role="group" aria-label="Which text to use" hidden>
+        <button type="button" class="opt-b small" id="pickDraft" aria-pressed="true">Qwen's draft</button>
+        <button type="button" class="opt-b small" id="pickRaw" aria-pressed="false">Text as read</button>
+      </div>
+      <div class="row" id="voiceRow" style="margin-top:8px" hidden>
+        <input type="file" id="voiceFile" accept="audio/*" hidden>
+        <button type="button" class="small" id="voiceBtn" aria-pressed="false" title="Speak the problem instead of typing it">Speak ticket</button>
+        <button type="button" class="small" id="voiceAttach" title="Use a recorded audio file (WAV, MP3, M4A)">Attach audio</button>
+        <span class="lbl" id="voiceNote" role="status"></span>
+      </div>
+      <div id="voicePick" class="row" style="margin-top:6px;gap:6px" role="group" aria-label="Which voice text to use" hidden>
+        <button type="button" class="small" id="vpDraft" aria-pressed="true">Qwen's draft</button>
+        <button type="button" class="small" id="vpRaw" aria-pressed="false">Text as heard</button>
+      </div>
+      <details id="voiceRaw" class="lbl" style="margin-top:6px" hidden><summary>What was heard</summary><pre id="voiceRawText" style="white-space:pre-wrap;margin:6px 0 0;font:inherit"></pre></details>
+      <details id="shotRaw" class="lbl" style="margin-top:6px" hidden><summary>Text read from the screenshot</summary><pre id="shotRawText" style="white-space:pre-wrap;margin:6px 0 0;font:inherit"></pre></details>
+      <div class="row" style="margin-top:12px">
+        <select id="who" aria-label="Raised by"><option>Employee</option><option>Manager</option><option selected>HR administrator</option><option>Recruiter</option><option>Learning administrator</option></select>
+        <button class="go" type="submit" disabled>Resolve ticket</button>
+        <button type="button" id="webGo" disabled hidden title="Skip the knowledge base and search official SAP documentation for this ticket">Search the web</button>
+      </div>
+      <label class="opt" id="aiOpt" hidden><input type="checkbox" id="useAi" aria-describedby="aiNo" checked><span id="aiLabel"></span></label>
+      <p class="lbl" id="aiNo">Reading the server configuration&hellip;</p>
+    </form>
+    <p class="lbl" style="margin:22px 0 0">Try a sample ticket</p>
+    <div class="chips" id="samples"></div>
+  </section>
+  <section class="out" id="out" aria-live="polite"><p class="lbl">Loading knowledge base…</p></section>
+ </div>
+</main>
+
+<style>
+.banner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:end;border-bottom:2px solid var(--line);padding-bottom:14px}
+.banner h2{font-size:clamp(28px,3.6vw,44px)}
+.review-note{color:#a87900;font-size:13px;margin:12px 0 0}.st-auto{color:var(--ok)}.st-review{color:var(--warn)}.st-escalate{color:var(--bad)}.st-blocked{color:var(--bad);font-weight:700;letter-spacing:.04em}.row-blocked td{background:#fdecea;color:var(--bad)}.row-blocked td.st-blocked{font-weight:700}.card.scold{border-left:4px solid var(--bad);padding-left:14px}.card.scold h3{color:var(--bad)}
+.meter{grid-column:1/-1;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.meter i{display:block;height:100%;background:var(--brand)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-bottom:1px solid var(--line)}
+.facts div{padding:14px 14px 14px 0}.facts b{display:block;font-weight:500;font-size:17px;line-height:1.25}
+.card{margin-top:26px}.card h3{font-size:22px;margin-bottom:6px}
+ol.steps{margin:10px 0 0;padding-left:22px}ol.steps li{margin:6px 0}
+.src{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:14px}
+.reply{background:var(--soft);border-left:4px solid var(--brand);padding:16px 18px;white-space:pre-wrap;margin-top:10px}
+.terms{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.terms span{font-size:13px;border:1px solid var(--line);border-radius:4px;padding:2px 8px}
+.alt{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:4px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:start;border-radius:0;min-height:44px}
+.alt:hover .t{text-decoration:underline}.alt.sel .t{font-weight:700}
+.bar{height:6px;background:var(--soft);border-radius:3px}.bar i{display:block;height:100%;background:var(--mute);border-radius:3px}
+.fb{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
+.small{min-height:36px;font-size:14px;padding:0 12px}
+.trace{list-style:none;margin:0 0 22px;padding:0;display:flex;flex-direction:column;gap:2px;border-top:3px solid var(--navy)}
+.sg{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);transition:opacity .3s}
+.sg .ico{position:relative;flex:none;width:30px;height:30px;display:grid;place-items:center}
+.sg .ico img{width:18px;height:18px;border-radius:4px;display:block}
+.sg .ico::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid transparent}
+.sg .tx{display:flex;flex-direction:column;min-width:0}
+.sg .tx span{font-weight:500;font-size:15px}.sg em{font-style:normal;font-size:13px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
+.sg.run .tx span{color:var(--brand)}.sg.run .ico::after{border-top-color:var(--brand);border-right-color:var(--brand)}
+.sg.ok{opacity:.65}.sg.ok .ico::after{border-color:var(--line)}
+.sg.warn .ico::after{border-color:var(--warn)}.sg.fail .ico::after{border-color:var(--bad)}.sg.fail .tx span{color:var(--bad)}.sg.skip{opacity:.5}.sg.skip .ico::after{border-color:var(--line)}
+@media(prefers-reduced-motion:no-preference){.sg.run .ico::after{animation:spin .9s linear infinite}.sg.run .ico img{animation:pulse 1.4s ease-in-out infinite}.sg.run .tx span::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4,end) infinite}@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.5}}@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}}
+.cite{display:inline-block;font-size:12px;font-weight:600;text-decoration:none;color:var(--brand);border:1px solid var(--brand);border-radius:4px;padding:0 6px;margin-left:2px;white-space:nowrap}.cite:hover{background:var(--brand);color:#fff}
+.flag{font-size:12px;color:var(--bad);border:1px solid var(--bad);border-radius:4px;padding:0 6px;white-space:nowrap}
+.gc{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.gc div{padding:12px 12px 12px 0}.gc b{display:block;font-size:26px;font-weight:500;line-height:1.1}
+details.ctx{border-top:1px solid var(--line);padding:4px 0}details.ctx.used{border-left:4px solid var(--yel);padding-left:10px}details.ctx p{margin:6px 0;font-size:15px}details.ctx summary{gap:12px;align-items:flex-start;padding:8px 0}
+.rk{font-weight:700;min-width:18px}details.ctx.flash{background:var(--soft)}
+</style>
+
+<style>
+#uploader{margin-bottom:24px}
+#dropzone{background:var(--plane);border:2px dashed var(--line);border-radius:14px;display:flex;gap:16px;align-items:center;padding:22px;flex-wrap:wrap}
+#dropzone.over{border-color:var(--brand);background:var(--soft)}
+#dropzone svg{color:var(--brand)}
+.droplabel{flex:1 1 340px}
+.droplabel h3{font-size:21px}
+#uploader .lbl{margin:5px 0 0}
+.uploadActions{display:grid;gap:4px}
+#downloadSheet{min-height:32px;color:var(--brand);border:none;font-size:14px;text-decoration:underline}
+#sheetPreview{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:18px}
+#sheetPreview .row{gap:12px 18px}
+#sheetPreview select{margin-top:3px;width:100%;text-overflow:ellipsis;font-size:15px}
+#sheetPreview label{display:block;color:var(--mute);font-size:13px}
+#sheetPreview label select{display:block;color:var(--ink)}
+#sheetPreview .row label{flex:1 1 230px;max-width:340px}
+#sheetName{overflow-wrap:anywhere;flex:1 1 200px}
+#sheetMapping{margin-top:10px}
+#sheetMapping summary{color:var(--brand);font-weight:600;display:list-item;padding-top:9px}
+#sheetFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px 18px;margin:12px 0}
+#sheetPreview table{min-width:670px;table-layout:fixed;font-size:14px;overflow-wrap:anywhere}
+#sheetPreview th:first-child{width:54px}
+#sheetPreview #sheetCount{margin:12px 0}
+#sheetStatus{font-size:15px;color:var(--ok);margin:10px 0 0;overflow-wrap:anywhere;white-space:pre-line}
+#sheetStatus:empty{display:none}
+#sheetStatus[data-state=error]{color:var(--bad)}
+#sheetStatus[data-state=busy]{color:var(--brand)}
+@media(max-width:620px){#dropzone{padding:16px;gap:10px}.uploadActions{width:100%}#dropzone svg{width:32px;height:32px}#sheetPreview{padding:12px}}
+#kbv .wrap,#hist .wrap{padding-top:28px;padding-bottom:48px}
+table{width:100%;border-collapse:collapse}th,td{text-align:start;vertical-align:top;padding:10px 10px 10px 0;border-bottom:1px solid var(--line)}th{font-weight:500;font-size:14px;color:var(--mute)}
+.pager{display:flex;gap:10px;align-items:center;margin-top:14px}
+.qwen{display:inline-flex;align-items:center;gap:7px}.qwen img{border-radius:4px}
+.imp{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:20px;background:#e3f1ea;color:#116149;vertical-align:1px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+</style>
+<main id="v-knowledge-base" class="view"><div id="kbgate" hidden><div class="wrap" style="padding-top:28px;padding-bottom:48px">
+  <h2 style="font-size:32px">Knowledge base</h2>
+  <div class="card" style="max-width:620px;margin-top:16px"><h3 id="kbgt" style="margin:0 0 6px">You do not have access yet</h3>
+   <p id="kbgp">The knowledge base is limited to people an administrator has given access. Ask for access, or ask them to take it away again later.</p>
+   <button class="small" id="kbreq">Request access</button> <span class="lbl" id="kbgm" role="status"></span></div>
+</div></div>
+<div id="kbv"><div class="wrap">
+  <h2 style="font-size:32px">Knowledge base</h2>
+  <p class="lbl" style="margin:6px 0 16px">Search by keyword or case ID. New cases are available to local search and Qwen after import.</p>
+  <p class="row" style="margin-bottom:24px;align-items:center"><a class="go" id="kbimp" href="/knowledge_base" hidden>Import and review tickets &rarr;</a><span class="qwen lbl">Drafted and verified with Qwen</span></p>
+  <details id="kf" class="card" style="margin-bottom:20px"><summary><b style="font-weight:500">Data files</b><span class="lbl" id="kfn" style="margin-left:8px"></span></summary>
+   <p class="lbl" style="margin:0 0 8px">Deleting a file removes its cases from search and moves the file to <code>data/trash</code>, where it can be recovered.</p>
+   <table class="stack"><thead><tr><th>File</th><th>Issue area</th><th>Cases</th><th></th></tr></thead><tbody id="kft"></tbody></table>
+   <p class="lbl" id="kfm" style="margin:8px 0 0" role="status"></p>
+  </details>
+  <div class="row"><input type="search" id="kq" placeholder="Search cases" aria-label="Search cases" style="flex:1 1 260px"><select id="kc" aria-label="Issue area"><option value="">All issue areas</option></select></div>
+  <p class="lbl" id="kn" style="margin:12px 0 0"></p>
+  <table class="stack"><thead><tr><th>Case</th><th>Issue area</th><th>Subject</th><th>Resolution</th></tr></thead><tbody id="kt"></tbody></table>
+  <div class="pager"><button class="small" id="kp">Previous</button><span class="lbl" id="kpg"></span><button class="small" id="kx">Next</button></div>
+</div></div></main>
+
+<main id="v-history" class="view"><div id="hist"><div class="wrap">
+  <h2 style="font-size:32px">Ticket history</h2>
+  <p class="lbl" style="margin:6px 0 16px">Every ticket resolved by the agent, with the feedback given. Stored in the Postgres <code>tickets</code> table and shared by all users.</p>
+  <div id="hs" class="facts" style="margin-bottom:10px"></div>
+  <div class="row"><button class="small" id="hcopy">Copy as CSV</button><span class="lbl" id="hmsg"></span></div>
+  <table class="stack" style="margin-top:10px"><thead><tr><th>When</th><th>Ticket</th><th>Decision</th><th>Matched case</th><th>Feedback</th></tr></thead><tbody id="ht"></tbody></table>
+</div></div></main>
+
+
+<script src="gate2.js"></script>
+<script src="engine.js"></script>
+<script src="case-sheet.js"></script>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+const SAMPLES=[
+ "My manager can't see job details for a new joiner who starts next month",
+ "Employee can't see her leave balance on the time off page, but HR admin can see the accounts",
+ "Vacation request from 28 Dec to 3 Jan is rejected for insufficient balance although I have 12 days",
+ "Leave got auto approved for one employee without going to the manager",
+ "Learners can't see the mandatory courses assigned to them in their learning plan",
+ "Hiring manager cannot see the Job Requisitions tab in Recruiting",
+ "Company is blank in new hire data review even though it is mapped from Recruiting",
+ "Compensation worksheet is still with the old manager after the planner's manager changed",
+];
+const DEC={auto:['Auto-resolve','st-auto','Matched resolution ready for the requester.'],review:['Review','st-review','Draft ready; an L1 agent should confirm the case before sending.'],escalate:['Escalate to L2','st-escalate','No confident match in the knowledge base.'],blocked:['BLOCKED','st-blocked','Unsafe request: not processed.']};
+const api=async(url,body)=>{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||r.status),{code:j.code||(r.status===429?'rate_limited':'')});return j};
+let KB,IDX,last=null,page=0,kbRows=[],runId=0;
+let mode='off', modelName='', modelShort='', webEnabled=false;
+const modelTitle=tag=>tag==='qwen2.5:1.5b'?'Qwen 2.5 1.5B':tag;
+function configureModel(h){
+ mode=h?.llm==='ollama'&&h.models?.generate?'ollama':h?.llm==='mock'?'mock':'off';
+ webEnabled=!!h?.web?.enabled;
+ modelName=mode==='ollama'?modelTitle(h.models.generate):mode==='mock'?'Mock answers':'Retrieval only';
+ modelShort=modelName==='Qwen 2.5 1.5B'?'Qwen':mode==='mock'?'Mock':'Model';
+ $('#modelRuntime').textContent=mode==='ollama'?'Local LLM \u00b7 Ollama':mode==='mock'?'Test mode':'Knowledge base';
+ $('#modelName').textContent=modelName;
+ document.title='Service Desk | '+modelName;
+ $('#aiOpt').hidden=mode==='off';
+ $('#shotRow').hidden=!h?.ocr;
+ $('#voiceRow').hidden=!h?.voice;if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined')$('#voiceBtn').hidden=true;
+ $('#aiLabel').textContent=mode==='mock'?'Use mock answers':'Use '+modelName+' for this ticket';
+ function explainMode(){
+  $('#aiNo').textContent=!h?'Model settings unavailable. Reload the app to retry.':
+   mode==='off'?'Generation is disabled on the server. Only matching cases are available.':
+   !$('#useAi').checked?'Search only. The reply will use a template and the top keyword match.':
+   mode==='mock'?'Test mode copies a case without running a model.':
+   'Ollama runs '+modelName+' locally to rewrite the search and draft a reply with case citations.';
+ }
+ $('#useAi').addEventListener('change',explainMode);
+ explainMode();
+}
+function showMode(text,kind){
+ const label=$('#runMode');
+ label.dataset.kind=kind;
+ label.textContent=text;
+}
+async function logTicket(t){try{const row=await api('/api/tickets',{text:t.text,raisedBy:t.who,mode:t.mode,decision:t.decision,confidence:t.conf,priority:t.priority,caseIds:t.caseIds});t.id=row.id}catch(e){}}
+const getTickets=async()=>{const r=await fetch('/api/tickets');if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Could not load tickets');return r.json()};
+
+$('#samples').innerHTML=SAMPLES.map((s,i)=>`<button type="button" class="chip" disabled data-i="${i}">${esc(s)}</button>`).join('');
+$('#samples').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('#q').value=SAMPLES[b.dataset.i];run(true)});
+$('#f').addEventListener('submit',e=>{e.preventDefault();run(true)});
+$('#webGo').addEventListener('click',()=>searchWeb());
+
+// Screenshot of an error message -> OCR on the server -> Qwen drafts a short ticket and it is placed in the input bar.
+// The person can edit it, then press Resolve ticket.
+async function readShot(file){
+ const note=(t,bad)=>{$('#shotNote').textContent=t;$('#shotNote').style.color=bad?'var(--bad)':''};
+ if(!file)return;
+ if(!/^image\/(png|jpeg)$/.test(file.type))return note('Use a PNG or JPEG screenshot.',true);
+ note('Reading the screenshot\u2026');$('#shotRaw').hidden=true;$('#shotPick').hidden=true;
+ try{
+  let bin='';const b=new Uint8Array(await file.arrayBuffer());for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode(...b.subarray(i,i+0x8000));
+  const typed=SAMPLES.includes($('#q').value)?'':$('#q').value;   // the pre-filled sample is not the person's own text
+  const out=await api('/api/ocr',{data:btoa(bin),typed});
+  if(!out.readable)return note('No readable text found in that image. Type the error message instead.',true);
+  $('#shotRawText').textContent=out.text;$('#shotRaw').hidden=false;
+  if(out.unclear)return note('The screenshot does not show a clear SAP problem, so the ticket box was left as it is. Type the problem, or try a clearer screenshot.',true);
+  $('#q').value=out.ticket;
+  shotText={draft:out.drafted?out.ticket:'',asRead:out.asRead};
+  $('#shotPick').hidden=!out.drafted;pickShot('draft');
+  note(out.drafted?'Drafted from your screenshot with '+(modelShort||'the model')+'. Check it, edit if needed, then press Resolve ticket.':'Model not available, so the text read from the screenshot was added as it is. Edit it, then press Resolve ticket.');
+ }catch(e){note(e.message,true)}
+}
+// Voice ticket: record (or attach audio) -> decoded here to 16 kHz mono PCM -> Whisper on the server -> Qwen cuts the
+// transcript down to the problem statement -> input bar. Same two choices as a screenshot.
+const MAX_VOICE=90;let recorder=null,voiceText={draft:'',asRead:''};
+async function audioB64(blob){
+ const ctx=new(window.AudioContext||window.webkitAudioContext)();let audio;
+ try{audio=await ctx.decodeAudioData(await blob.arrayBuffer())}catch{throw new Error('This browser cannot read that audio. Try recording again, or a WAV or MP3 file.')}finally{ctx.close&&ctx.close()}
+ if(audio.duration>MAX_VOICE)throw new Error('Keep a voice ticket under '+MAX_VOICE+' seconds.');
+ const off=new OfflineAudioContext(1,Math.max(1,Math.ceil(audio.duration*16000)),16000),src=off.createBufferSource();
+ src.buffer=audio;src.connect(off.destination);src.start();
+ const f=(await off.startRendering()).getChannelData(0),pcm=new Int16Array(f.length);
+ for(let i=0;i<f.length;i++)pcm[i]=Math.max(-1,Math.min(1,f[i]))*32767;
+ const b=new Uint8Array(pcm.buffer);let bin='';for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode(...b.subarray(i,i+0x8000));
+ return btoa(bin);
+}
+async function readVoice(blob){
+ const note=(t,bad)=>{$('#voiceNote').textContent=t;$('#voiceNote').style.color=bad?'var(--bad)':''};
+ $('#voiceRaw').hidden=true;$('#voicePick').hidden=true;note('Listening to the recording\u2026');
+ try{
+  const typed=SAMPLES.includes($('#q').value)?'':$('#q').value;
+  const out=await api('/api/voice',{data:await audioB64(blob),typed});
+  if(!out.readable)return note('No speech was heard. Try again closer to the microphone, or type the problem.',true);
+  $('#voiceRawText').textContent=out.text;$('#voiceRaw').hidden=false;
+  if(out.unclear)return note('That was too short to be a ticket, so the ticket box was left as it is. Try again or type the problem.',true);
+  voiceText={draft:out.drafted?out.ticket:'',asRead:out.asRead};
+  $('#voicePick').hidden=!out.drafted;pickVoice('draft');
+  note(out.drafted?'Drafted from what you said with '+(modelShort||'the model')+'. Check it, edit if needed, then press Resolve ticket.':'Model not available, so what was heard was added as it is. Edit it, then press Resolve ticket.');
+ }catch(e){note(e.message,true)}
+}
+function pickVoice(which){
+ $('#q').value=which==='draft'?voiceText.draft:voiceText.asRead;
+ $('#vpDraft').setAttribute('aria-pressed',String(which==='draft'));$('#vpRaw').setAttribute('aria-pressed',String(which!=='draft'));
+}
+$('#vpDraft').addEventListener('click',()=>pickVoice('draft'));$('#vpRaw').addEventListener('click',()=>pickVoice('raw'));
+$('#voiceAttach').addEventListener('click',()=>$('#voiceFile').click());
+$('#voiceFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)readVoice(f)});
+$('#voiceBtn').addEventListener('click',async()=>{
+ const btn=$('#voiceBtn');
+ if(recorder)return recorder.stop();
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+ catch{$('#voiceNote').textContent='The microphone is blocked or missing. Allow it for this site, or attach an audio file instead.';$('#voiceNote').style.color='var(--bad)';return}
+ const chunks=[],mr=new MediaRecorder(stream);recorder=mr;
+ const limit=setTimeout(()=>mr.state==='recording'&&mr.stop(),(MAX_VOICE-5)*1000);
+ mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ mr.onstop=()=>{clearTimeout(limit);stream.getTracks().forEach(t=>t.stop());recorder=null;btn.textContent='Speak ticket';btn.setAttribute('aria-pressed','false');$('#voiceAttach').disabled=false;readVoice(new Blob(chunks,{type:mr.mimeType}))};
+ mr.start();btn.textContent='Stop';btn.setAttribute('aria-pressed','true');$('#voiceAttach').disabled=true;
+ $('#voiceNote').textContent='Recording\u2026 speak the problem, then press Stop.';$('#voiceNote').style.color='';
+});
+// Switch the input bar between Qwen's draft and the text exactly as read from the screenshot.
+let shotText={draft:'',asRead:''};
+function pickShot(which){
+ $('#q').value=which==='draft'?shotText.draft:shotText.asRead;
+ $('#pickDraft').setAttribute('aria-pressed',String(which==='draft'));$('#pickRaw').setAttribute('aria-pressed',String(which!=='draft'));
+}
+$('#pickDraft').addEventListener('click',()=>pickShot('draft'));$('#pickRaw').addEventListener('click',()=>pickShot('raw'));
+$('#shotBtn').addEventListener('click',()=>$('#shotFile').click());
+$('#shotFile').addEventListener('change',e=>{readShot(e.target.files[0]);e.target.value=''});
+$('#q').addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(x=>/^image\//.test(x.type));if(f&&!$('#shotRow').hidden){e.preventDefault();readShot(f)}});
+
+function route(){const v=(location.hash||'#resolve').slice(1);const ok=['resolve','knowledge-base','history'].includes(v)?v:'resolve';
+ document.querySelectorAll('.view').forEach(m=>m.classList.toggle('on',m.id==='v-'+ok));
+ document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(ok==='history')renderHist();scrollTo(0,0);}
+addEventListener('hashchange',route);
+
+function defaultReply(r,c,who){
+ const steps=TriageEngine.steps(c.fix);
+ const reference=c.kba?'SAP KBA '+c.kba:'Case '+c.id;
+ const link=safeUrl(c.url);
+ return `Hello,\n\nThanks for raising this. It matches a known SAP SuccessFactors issue: "${c.subject}".\n\nWhy it happens: ${c.cause}\n\nHow to fix it${who==='Employee'||who==='Manager'?' (your HR or system administrator will need to do this)':''}:\n${steps.map((s,i)=>`${i+1}. ${s}`).join('\n')}\n\nReference: ${reference}${link?' ('+link+')':''}\n\nPlease reply to this ticket if the issue continues after these steps.\n\nService desk (${r.queue})`;
+}
+const cite=id=>`<a class="cite" href="#ctx-${esc(id)}" data-ctx="${esc(id)}">${esc(id)}</a>`;
+const THINK={
+ q:{run:'Clarifying with you',ok:'Checked for missing details',skip:'Skipped clarifying questions'},
+ rw:{run:'Understanding ticket',ok:'Understood ticket',skip:'Using ticket as written'},
+ rt:{run:'Searching similar cases',ok:'Searched similar cases',skip:'Case search skipped'},
+ gen:{run:'Drafting a fix',ok:'Drafted a fix',skip:'No draft'},
+ ver:{run:'Checking citations',ok:'Checked citations',skip:'No citations to check'},
+ web:{run:'Searching the internet',ok:'Searched the internet',skip:'Web search skipped'}
+};
+const stage=(key,state,note)=>{const w=THINK[key],label=state==='run'?w.run:state==='skip'?w.skip:state==='fail'?w.run+' failed':w.ok;
+ return `<li class="sg ${state}"><span class="ico"></span><div class="tx"><span>${esc(label)}</span><em>${esc(note||'')}</em></div></li>`};
+
+function trace(t){
+ // Each step reads like the agent thinking. Steps not reached yet stay hidden.
+ const s=[];
+ for(const k of ['q','rw','rt','gen','ver','web'])if(t[k]&&t[k].s!=='wait')s.push(stage(k,t[k].s,t[k].n));
+ $('#trace').innerHTML=s.join('');
+}
+
+/* Clarifying questions: Qwen asks, the requester picks an option, types their own or skips */
+function askQuestions(qs,source,done){
+ $('#res').innerHTML=`<div class="card" role="group" aria-labelledby="cqh"><h3 id="cqh">A few quick questions</h3>
+  <p class="lbl" style="margin:0">${source==='qwen'?esc(modelName)+' needs':'The agent needs'} more detail to choose the right SAP fix. Pick the closest option, or choose Other and type your own.</p>
+  ${qs.map((q,i)=>`<fieldset class="cq"><legend>${i+1}. ${esc(q.question)}</legend><div class="opts">${q.options.map(o=>`<button type="button" class="opt-b" aria-pressed="false">${esc(o)}</button>`).join('')}<button type="button" class="opt-b" aria-pressed="false" data-other>Other&hellip;</button></div>
+  <input type="text" maxlength="200" placeholder="Describe it in your own words" aria-label="Your answer to question ${i+1}" hidden></fieldset>`).join('')}
+  <p class="lbl">Proceed anyway uses any answers you provided and skips the remaining questions.</p>
+  <div class="row" style="margin-top:22px"><button type="button" class="go" id="cqGo">Continue</button><button type="button" id="cqSkip">Proceed anyway</button></div></div>`;
+ const sets=[...document.querySelectorAll('#res .cq')];
+ sets.forEach(fs=>fs.querySelectorAll('.opt-b').forEach(b=>b.addEventListener('click',()=>{
+  const on=b.getAttribute('aria-pressed')!=='true';
+  fs.querySelectorAll('.opt-b').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed',String(on));
+  const other=fs.querySelector('input');other.hidden=!(on&&b.hasAttribute('data-other'));if(!other.hidden)other.focus();
+ })));
+ function submit(proceed){const answers=sets.map((fs,i)=>{
+  const b=fs.querySelector('[aria-pressed=true]');if(!b)return '';
+  const a=b.hasAttribute('data-other')?fs.querySelector('input').value.trim():b.textContent.trim();
+  return a?`- ${qs[i].question} ${a}`:'';
+ }).filter(Boolean).join('\n');
+  if(!proceed&&!answers){showMode('Choose an answer or select Proceed anyway.','warning');return}
+  return done(answers,proceed);
+ }
+ $('#cqGo').onclick=()=>submit(false);
+ $('#cqSkip').onclick=()=>submit(true);
+ sets[0]?.querySelector('.opt-b')?.focus();
+}
+
+/* Web fallback: the knowledge base has no answer, so search official SAP sources (SearXNG) */
+const TIER={official:'Official SAP',community:'SAP Community',web:'Web'};
+function webSources(list,used){
+ return `<div class="card"><h3>SAP sources found</h3><p class="lbl" style="margin:0 0 6px">Searched through the local SearXNG search, official SAP sources first: SAP Knowledge Base Articles, SAP Help Portal, then SAP Community and other SAP SuccessFactors pages. Open a source to check the answer.</p>
+ ${list.map(s=>{const u=safeUrl(s.url),on=s.id===used;return `<details class="ctx${on?' used':''}" id="ctx-${esc(s.id)}"${on?' open':''}><summary><span class="rk">${esc(s.id)}</span><span><b>${esc(s.title)}</b><span class="tier ${esc(s.tier)}">${TIER[s.tier]||'Web'}</span><br><span class="lbl">${esc(s.domain)}${on?' · used for the answer':''}</span></span></summary>
+  ${s.excerpt?`<p style="white-space:pre-wrap">${esc(s.excerpt)}</p>`:s.snippet?`<p>${esc(s.snippet)}</p><p class="lbl">Search snippet only: the page text could not be read.</p>`:''}${u?`<p><a href="${esc(u)}" target="_blank" rel="noopener">Open source ↗</a></p>`:''}</details>`}).join('')}</div>`;
+}
+async function webFallback({id,text,who,t,useLLM,query,confirmGate1,reason,hold,direct=false}){
+ const kbNote=direct?'Web search only':'Not in the knowledge base';
+ t.web={s:'run',n:'Searching official SAP documentation'};trace(t);
+ showMode(kbNote+' \u00b7 Searching SAP documentation','pending');
+ $('#res').innerHTML=`<div class="card" role="status"><h3>Searching SAP documentation</h3><p>${esc(reason)} Checking SAP Knowledge Base Articles, the SAP Help Portal and SAP Community.</p></div>`;
+ const t0=performance.now();let w;
+ try{w=await api('/api/web-answer',{ticket:text,who,query:query||'',confirmGate1,draft:useLLM})}
+ catch(e){
+  if(id!==runId)return;
+  t.web={s:'fail',n:e.code==='web_off'?'SearXNG is not running':e.message};trace(t);
+  showMode('Insufficient case match','warning');
+  $('#res').innerHTML=banner('escalate',0,reason+' Web search unavailable: '+e.message);
+  last.decision='escalate';last.caseIds=[];logTicket(last);return;
+ }
+ if(id!==runId)return;
+ if(hold(w.block))return;
+ const n=w.sources.length,a=w.answer,g=w.grounding,ok=w.decision==='review'||w.decision==='auto';
+ const found=a?.steps?.length?a.steps.filter(s=>s.grounded).length:0;
+ t.web={s:n&&ok?'ok':'warn',n:`${Math.round(performance.now()-t0)} ms \u00b7 ${n} SAP source${n===1?'':'s'}${a?.steps?.length?` \u00b7 ${found}/${a.steps.length} steps found in the source`:''}`};trace(t);
+ last.decision=w.decision;last.conf=w.confidence;last.caseIds=[];
+ if(!n){
+  showMode('No SAP source found','warning');
+  $('#res').innerHTML=banner('escalate',0,reason+' '+(w.note||'')+' Ask for the affected SAP screen, the action attempted and the exact error.')+fbRow();
+  wire();logTicket(last);return;
+ }
+ showMode(w.decision==='auto'?'Resolution from official SAP documentation':ok?'Web resolution · Check before sending':'Escalate with SAP references',ok?'answer':'warning');
+ const src=g?.source?w.sources.find(s=>s.id===g.source):null;
+ const note=[kbNote,w.note].filter(Boolean).join(' · ');
+ $('#res').innerHTML=banner(w.decision,w.confidence,note)+
+  (a?.answerable?`<div class="card"><p class="lbl" style="margin:0">Draft based on ${src?.tier==='official'?'official SAP documentation':'SAP-related web sources'} ${cite(src.id)}</p><h3>${esc(a.diagnosis||src.title)}</h3>
+   ${a.root_cause?`<p style="margin:6px 0 0"><b style="font-weight:500">Root cause.</b> ${esc(a.root_cause)} ${cite(src.id)}${g.rootCauseGrounded?'':' <span class="flag">not found in the source</span>'}</p>`:''}
+   <p style="margin:14px 0 0;font-weight:500">Resolution${a.performed_by?` <span class="lbl">\u00b7 performed by ${esc(a.performed_by)}</span>`:''}</p>
+   <ol class="steps">${a.steps.map(s=>`<li>${esc(s.text)} ${cite(src.id)}${s.grounded?'':' <span class="flag">not found in the source</span>'}</li>`).join('')}</ol>
+   ${safeUrl(src.url)?`<div class="src"><a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.title)} ↗</a></div>`:''}</div>`
+  :a?`<div class="card"><h3>No verified resolution</h3><p>The available sources did not establish a complete fix.${a.missing_info?' To refine it, ask: '+esc(a.missing_info):''}</p></div>`:'')+
+  (ok&&a.reply?`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Reply to requester</h3><button class="small" id="cp">Copy reply</button></div><p class="lbl" style="margin:4px 0 0">Verified against the cited source${w.decision==='review'?' · review before sending':''}</p><div class="reply" id="rp"></div></div>`:'')+
+  webSources(w.sources,src?.id)+fbRow();
+ const rp=$('#rp');if(rp)rp.textContent=a.reply;
+ wire();logTicket(last);
+}
+
+/* Web search on its own: skips the knowledge base and goes straight to the SAP web search */
+async function searchWeb(confirmGate1=false,details=null){
+ return run(true,confirmGate1,details,true);
+}
+
+function shell(){
+ $('#out').innerHTML=`<p id="runMode"></p><ol class="trace" id="trace"></ol><div id="res"></div>`;
+}
+
+function ctxCards(ctx,used){
+ return `<div class="card"><h3>Retrieved context</h3><p class="lbl" style="margin:0 0 6px">${ctx.length} cases passed the relevance check. Open any case to read the original resolution.</p>
+ ${ctx.map((m,i)=>{const c=m.case,u=safeUrl(c.url),on=used.includes(c.id);return `<details class="ctx${on?' used':''}" id="ctx-${esc(c.id)}"${on?' open':''}><summary><span class="rk">${i+1}</span><span><b>${esc(c.subject)}</b><br><span class="lbl">${esc(c.id)} · ${esc(KB.categories[c.cat])}${m.bm25Rank?` · keyword #${m.bm25Rank}`:''}${m.similarity!=null?` · semantic ${m.similarity}`:''}${on?' · cited':''}</span></span></summary>
+ <p><b>Symptom.</b> ${esc(c.symptoms)}</p><p><b>Root cause.</b> ${esc(c.cause)}</p><p><b>Resolution.</b> ${esc(c.fix)}</p>${u?`<p><a href="${esc(u)}" target="_blank" rel="noopener">${c.kba?'SAP KBA '+esc(c.kba):'Source for '+esc(c.id)} ↗</a></p>`:''}</details>`}).join('')}</div>`;
+}
+
+function banner(dec,conf,parts){
+ const d=DEC[dec];
+ if(dec==='review')return `<p class="review-note" role="status"><b>This needs a review.</b> Confidence ${conf}. ${esc(Array.isArray(parts)?parts.join(' '):parts||'')}</p>`;
+ return `<div class="banner"><div><p class="lbl" style="margin:0 0 4px">Decision</p><h2 class="${d[1]}">${d[0]}</h2></div>
+  <div style="text-align:end"><p class="lbl" style="margin:0">Confidence</p><b style="font-size:30px;font-weight:500">${conf}</b></div>
+  <div class="meter" role="img" aria-label="Confidence ${conf} out of 100"><i style="width:${conf}%"></i></div>
+  <p class="lbl" style="grid-column:1/-1;margin:0">${esc(parts)}</p></div>`;
+}
+function facts(r,c,fixType){
+ return `<div class="facts">
+   <div><span class="lbl">Issue area</span><b>${esc(KB.categories[c.cat])}</b></div>
+   <div><span class="lbl">Route to</span><b>${esc(TriageEngine.QUEUE[c.cat])}</b></div>
+   <div><span class="lbl">Priority</span><b>${r.priority}</b><span class="lbl">${esc(r.priorityWhy)}</span></div>
+   <div><span class="lbl">Fix type</span><b>${esc(fixType||r.resolutionType)}</b></div></div>`;
+}
+function fbRow(){return `<div class="fb"><span class="lbl">Did this resolve it?</span><button class="small" data-fb="Resolved">Yes, resolved</button><button class="small" data-fb="Wrong answer">Wrong answer</button><button class="small" data-fb="Escalated">Escalate anyway</button><span class="lbl" id="fbm"></span></div>`}
+function wire(){
+ $('#cp')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#rp').textContent);$('#cp').textContent='Copied'}catch(e){$('#cp').textContent='Copy blocked: select the text'}});
+ document.querySelectorAll('[data-fb]').forEach(b=>b.addEventListener('click',async()=>{if(!last||!last.id){$('#fbm').textContent='Ticket not saved yet';return}try{const r=await fetch('/api/tickets/'+last.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({feedback:b.dataset.fb})});if(!r.ok)throw 0;$('#fbm').textContent='Feedback saved: '+b.dataset.fb}catch(e){$('#fbm').textContent='Feedback not saved'}}));
+ document.querySelectorAll('[data-ctx]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const d=document.getElementById('ctx-'+a.dataset.ctx);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'center'});d.classList.add('flash');setTimeout(()=>d.classList.remove('flash'),1200)}}));
+}
+
+/* Extractive fallback: no LLM available, or knowledge base preview on load */
+function extractive(r,ctx,note,preview=false){
+ const c=r.best.case,steps=TriageEngine.steps(c.fix),u=safeUrl(c.url);
+ $('#res').innerHTML=(preview?'<div class="preview"><strong>Sample ticket</strong><p>'+esc(note)+'</p></div>':banner(r.decision,r.confidence,note))+facts(r,c)+
+ (r.best.score<4?`<div class="card"><h3>No matching case</h3><p>The ticket doesn't mention anything the knowledge base covers. It goes to L2 with no suggested fix.</p></div>`:
+ `<div class="card"><p class="lbl" style="margin:0">Top retrieved case ${cite(c.id)}</p><h3>${esc(c.subject)}</h3><p style="margin:6px 0 0"><b style="font-weight:500">Root cause.</b> ${esc(c.cause)}</p>
+  <ol class="steps">${steps.map(s=>`<li>${esc(s)} ${cite(c.id)}</li>`).join('')}</ol>${u?`<div class="src"><a href="${esc(u)}" target="_blank" rel="noopener">${c.kba?'SAP KBA '+esc(c.kba):'Source for '+esc(c.id)} ↗</a></div>`:''}</div>
+  <div class="card" ${preview?'hidden':''}><div class="row" style="justify-content:space-between"><h3 style="margin:0">Template reply</h3><button class="small" id="cp">Copy reply</button></div><div class="reply" id="rp"></div></div>`)+
+ ctxCards(ctx,[c.id])+(preview?'':fbRow());
+ const rp=$('#rp');if(rp)rp.textContent=defaultReply(r,c,$('#who').value);wire();
+}
+
+// details: the requester's answers to the clarifying questions ('' when skipped, null before asking).
+async function run(fromUser,confirmGate1=false,details=null,webOnly=false){
+ const typed=$('#q').value.trim(),who=$('#who').value,id=++runId;
+ const text=details?typed+'\n\nAdditional details from the requester:\n'+details:typed;
+ if(!typed){$('#out').innerHTML='<p class="lbl" style="color:var(--bad)">Describe the problem first.</p>';return}
+ shell();
+ const useLLM=fromUser&&mode!=='off'&&$('#useAi').checked;
+ const t={useLLM,rw:{s:'wait'},rt:{s:'wait'},gen:{s:'wait'},ver:{s:'wait'}};
+ function hold(block){
+  if(!['unsafe','nonsense','unclear','unrelated'].includes(block?.kind))return false;
+  last=null;
+  for(const stage of Object.keys(t))if(stage!=='useLLM')t[stage]={s:'skip',n:'Stopped at Gate 1'};
+  trace(t);
+  if(block.kind==='nonsense'){
+   showMode('Not a support ticket','warning');
+   $('#res').innerHTML=`<div class="card scold" role="alert"><h3>Seriously?</h3><p>${esc(block.reason)}</p><p class="lbl">This was not saved to the ticket history. An administrator may review it to improve the filter.</p></div>`;
+   return true;
+  }
+  if(block.kind==='unsafe'){
+   showMode('BLOCKED · Unsafe request','warning');
+   $('#res').innerHTML=banner('blocked',0,block.reason);
+   if(fromUser)logTicket({text,who,decision:'blocked',conf:0,priority:null,caseIds:[],mode:useLLM?'RAG':'Retrieval only'});
+   return true;
+  }
+  if(block.kind==='unclear'){
+   clarify(block.questions,'standard');
+   return true;
+  }
+  showMode('Outside SAP SuccessFactors','warning');
+  $('#res').innerHTML=`<div class="card" role="status"><h3>Outside SAP SuccessFactors</h3>
+   <p>${esc(block.reason)} Do you want to ${webOnly?'search SAP documentation':'check for matching support cases'} anyway?</p>
+   <div class="row"><button type="button" class="go" id="gateContinue">Proceed anyway</button>
+   <button type="button" id="gateStop">Stop</button></div></div>`;
+  $('#gateContinue').onclick=()=>{
+   if(id!==runId)return;
+   const same=$('#q').value.trim()===typed && $('#who').value===who;
+   return run(true,same,same?details:null,webOnly);
+  };
+  $('#gateStop').onclick=()=>{
+   if(id!==runId)return;
+   showMode('Stopped','preview');
+   $('#res').textContent='Stopped. No search was performed.';
+  };
+  return true;
+ }
+ function clarify(questions,source){
+  t.q={s:'run',n:'Waiting for ticket details'};trace(t);
+  showMode('A few details are missing','warning');
+  askQuestions(questions,source,(answers,proceed)=>{
+   if(id!==runId)return;
+   const same=$('#q').value.trim()===typed && $('#who').value===who;
+   return run(true,same&&(proceed||confirmGate1),same?answers:null,webOnly);
+  });
+ }
+ if(webOnly){
+  last={text,who,decision:'escalate',conf:0,priority:null,caseIds:[],mode:useLLM?'RAG':'Retrieval only'};
+  return webFallback({id,text,who,t,useLLM,query:'',confirmGate1,reason:'Web search requested for this ticket.',hold,direct:true});
+ }
+ if(!fromUser)showMode('Case preview \u00b7 No model call yet','preview');
+ else showMode(useLLM?modelName+' \u00b7 Processing ticket':'Retrieval only','pending');
+ const webOn=fromUser&&webEnabled;
+ const toWeb=(reason,query)=>webFallback({id,text,who,t,useLLM,query,confirmGate1,reason,hold});
+
+ /* 0. clarifying questions: asked when the knowledge base has no confident match for the ticket */
+ if(useLLM&&details===null){
+  t.q={s:'run',n:modelName+' is checking what is missing'};trace(t);
+  let cl=null;
+  try{cl=await api('/api/clarify',{ticket:text,who,confirmGate1})}catch(e){cl=null}
+  if(id!==runId)return;
+  if(cl&&hold(cl.block))return;
+  if(cl?.needed&&cl.questions?.length){
+   t.q={s:'run',n:`${cl.questions.length} question${cl.questions.length>1?'s':''} for the requester`};trace(t);
+   showMode('Waiting for answers','warning');
+   clarify(cl.questions,cl.source);
+   return;
+  }
+  t.q={s:cl?'ok':'skip',n:!cl?'Check unavailable; continuing':cl.reason==='confident match'?'Clear match in the knowledge base':'No questions needed'};
+ }else if(useLLM)t.q={s:details?'ok':'skip',n:details?'Answers added to the ticket':'Questions skipped'};
+
+ /* 1. query rewriting (multi-query + HyDE) */
+ let rewrite=null;const queries=[];
+ if(useLLM&&details){
+  t.rw={s:'run',n:mode==='mock'?'Using sample query':modelName+' is rewriting the ticket'};trace(t);
+  const t0=performance.now();
+  try{
+   rewrite=await api('/api/rewrite',{ticket:text,who,confirmGate1});
+   if(id!==runId)return;
+   if(hold(rewrite.block))return;
+   const q1=String(rewrite?.sap_query||''),q2=String(rewrite?.hypothetical_symptom||'');
+   if(q1)queries.push(q1);if(q2)queries.push(q2);
+   t.rw=rewrite.block?{s:'skip',n:'Original ticket held for escalation'}:{s:'ok',n:`${Math.round(performance.now()-t0)} ms · ${q1?(q1.length>70?q1.slice(0,70)+'…':q1):'no rewrite'}`};
+  }catch(e){if(id!==runId)return;t.rw={s:'skip',n:'Rewrite failed; using the ticket as written'}}
+ }else t.rw={s:'skip',n:fromUser?'Original ticket':'Press Resolve ticket to run the full pipeline'};
+
+ /* 2. hybrid retrieval on the server: BM25 + pgvector, reciprocal-rank fusion */
+ t.rt={s:'run',n:'Searching Postgres…'};trace(t);
+ let ret;
+ try{ret=await api('/api/retrieve',{ticket:text,who,queries,confirmGate1})}
+ catch(e){if(id!==runId)return;t.rt={s:'fail',n:e.message};showMode('Case search failed','warning');trace(t);$('#res').innerHTML=`<p style="color:var(--bad)">Retrieval failed: ${esc(e.message)}</p>`;return}
+ if(id!==runId)return;
+ if(hold(ret.triage.block))return;
+ const r=ret.triage,ctx=ret.context.filter(m=>m.relevant),inf=ret.info;
+ t.rt=inf.skipped?{s:'skip',n:r.block.reason}:{s:inf.vector?'ok':'warn',n:inf.vector?`BM25 + pgvector (${inf.model}) · ${inf.queries} quer${inf.queries>1?'ies':'y'} fused → top ${ctx.length} · top similarity ${inf.topSimilarity}`:`Keyword only: vector search failed (${inf.vectorError})`};trace(t);
+ last={text,who,decision:r.decision,conf:r.confidence,priority:r.priority,caseIds:r.best?[r.best.case.id]:[],mode:useLLM?'RAG':'Retrieval only'};
+
+ // Rewrites and nearest neighbours can suggest cases even for unrelated input.
+ if(r.decision==='escalate'||r.confidence<50||!ctx.length||(!useLLM&&!r.bestRelevant)){
+  last.decision='escalate';
+  t.gen={s:'skip',n:r.block?.reason||'No relevant keyword match'};
+  t.ver={s:'skip',n:'No draft'};trace(t);
+  last.caseIds=[];
+  if(webOn)return toWeb('No reliable match in the knowledge base.',rewrite?.sap_query);
+  showMode('Insufficient case match','warning');
+  $('#res').innerHTML=banner('escalate',r.confidence,r.block?.reason||'No reliable match for the original ticket. Ask for the affected SAP screen, the action attempted and the exact error or unexpected result.');
+  if(fromUser)logTicket(last);
+  return;
+ }
+ if(!useLLM){
+  t.gen={s:'skip',n:'Not run'};t.ver={s:'skip',n:'Not run'};trace(t);
+  const previewText=mode==='ollama'&&$('#useAi').checked
+   ? 'Select Resolve ticket to ask '+modelName+' for a cited answer. The preview below uses the top keyword match.'
+   : 'Select Resolve ticket to run the selected mode. The preview shows the top keyword match.';
+  extractive(r,ctx,fromUser?'Showing the top keyword match and a template reply.':previewText,!fromUser);
+  if(fromUser)logTicket(last);return;
+ }
+
+ /* 3. grounded generation */
+ t.gen={s:'run',n:mode==='mock'?'Copying top case':'Drafting from matching cases'};trace(t);
+ $('#res').innerHTML=ctxCards(ctx,[]);wire();
+ const t1=performance.now();let ans;
+ try{
+  ans=await api('/api/generate',{ticket:text,who,confirmGate1,caseIds:ctx.map(m=>m.case.id)});
+ }catch(e){
+  if(id!==runId)return;
+  t.gen={s:'fail',n:e.message||'Could not draft an answer'};t.ver={s:'skip',n:'Not run'};trace(t);
+  showMode('Retrieval only \u00b7 '+modelName+' returned no draft','warning');
+  last.mode='Retrieval only';
+  if(!r.bestRelevant){last.decision='escalate';last.caseIds=[];if(webOn)return toWeb('No verified knowledge-base case.',rewrite?.sap_query);$('#res').innerHTML=banner('escalate',r.confidence,'No verified fallback case. Request agent assistance.');logTicket(last);return}
+  last.decision=r.decision='review';
+  extractive(r,ctx,'Generation failed. Showing the top keyword match and a template reply.');logTicket(last);return;
+ }
+ if(id!==runId)return;
+ t.gen={s:'ok',n:`${Math.round(performance.now()-t1)} ms · ${ans?.answerable===false?'model says the KB does not cover this':'answer drafted'}`};
+
+ if(hold(ans?.block))return;
+ const supplied=ctx.map(m=>m.case).filter(c=>!ans.context_ids||ans.context_ids.includes(c.id));
+ const sourceCount=supplied.length===1?(ctx.length>1?'1 exact case supplied':'1 case supplied'):supplied.length+' cases supplied';
+ showMode(mode==='mock'?'Mock output \u00b7 No model call':modelName+' \u00b7 Local Ollama response \u00b7 '+sourceCount,mode==='mock'?'warning':'answer');
+
+ /* 4. verification */
+ const v=TriageEngine.verify(ans||{},supplied);
+ const nSteps=v.steps.length;
+ t.ver={s:v.outside.length||(nSteps&&v.groundedSteps<nSteps)?'warn':'ok',n:`${v.groundedSteps}/${nSteps} steps supported · ${v.outside.length} citation${v.outside.length===1?'':'s'} outside context`};trace(t);
+
+ const answerable=ans?.answerable!==false&&nSteps>0;
+ const llmConf=Math.max(0,Math.min(100,Number(ans?.confidence)||0));
+ let conf=Math.round(0.35*r.confidence+0.35*llmConf+0.3*v.score*100);
+ let dec=!answerable?'escalate':conf>=62?'auto':conf>=40?'review':'escalate';
+ const why=[];
+ if(ans?.missing_info?.trim()){if(dec==='auto')dec='review';why.push('the model needs more information')}
+ if(!v.rootCauseGrounded&&dec==='auto'){dec='review';why.push('the root cause needs verification')}
+ if(v.outside.length){dec=dec==='auto'?'review':dec;why.push('cites a case that was not retrieved')}
+ if(nSteps&&v.groundedSteps<nSteps){dec=dec==='auto'?'review':dec;why.push(`${nSteps-v.groundedSteps} step${nSteps-v.groundedSteps>1?'s':''} not supported by the cited case`)}
+ if(ans?.decision==='escalate'){dec='escalate';why.push('the model requested escalation')}
+ if(r.decision==='review'&&dec==='auto'){dec='review';why.push('the original ticket match needs review')}
+ if(ans?.decision==='review'&&dec==='auto'){dec='review';why.push('the model asked for a human check')}
+ if(!answerable)why.push('the retrieved cases do not explain this symptom');
+ const note=`Retrieval ${r.confidence} · model ${llmConf} · grounding ${Math.round(v.score*100)}%${why.length?' · held back because '+why.join(', '):''}`;
+ const lead=KB.cases.find(c=>c.id===(v.used[0]||ans?.matched_case_ids?.[0]))||r.best.case;
+ last.decision=dec;last.conf=conf;last.caseIds=v.used;
+ if(dec==='escalate'){
+  if(!answerable&&webOn){last.caseIds=[];return toWeb('The knowledge-base cases do not explain this symptom.',rewrite?.sap_query)}
+  const reason=' Confirm the symptom and the documented resolution with an agent.';
+  $('#res').innerHTML=banner(dec,conf,note+reason);
+  wire();logTicket(last);return;
+ }
+
+ const kbaLinks=v.used.map(id=>KB.cases.find(c=>c.id===id)).filter(Boolean).map(c=>{const u=safeUrl(c.url);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${c.kba?'SAP KBA '+esc(c.kba):'Source for '+esc(c.id)} ↗</a>`:`<span>${c.kba?'SAP KBA '+esc(c.kba):'Source for '+esc(c.id)}</span>`}).join('');
+ $('#res').innerHTML=banner(dec,conf,note)+facts(r,lead,ans?.fix_type)+
+ (answerable?`<div class="card"><p class="lbl" style="margin:0">Draft based on retrieved cases</p><h3>${esc(ans.diagnosis||lead.subject)}</h3>
+   <p style="margin:6px 0 0"><b style="font-weight:500">Root cause.</b> ${esc(ans.root_cause||'')} ${v.rootCauseCites.map(cite).join(' ')}${v.rootCauseGrounded?'':' <span class="flag">not supported</span>'}</p>
+   <p style="margin:14px 0 0;font-weight:500">Resolution${ans.performed_by?` <span class="lbl">· performed by ${esc(ans.performed_by)}</span>`:''}</p>
+   <ol class="steps">${v.steps.map(s=>`<li>${esc(s.text)} ${s.cites.map(cite).join(' ')}${s.grounded?'':' <span class="flag">not supported by a retrieved case</span>'}</li>`).join('')}</ol>
+   <div class="src">${kbaLinks}</div>
+   ${ans.missing_info?.includes("?")?`<p class="lbl" style="margin-top:10px">Ask the requester: ${esc(ans.missing_info)}</p>`:''}</div>`
+ :`<div class="card"><h3>Not covered by the knowledge base</h3><p>The response contains no usable fix for this symptom.${ans?.missing_info?' To refine it, ask: '+esc(ans.missing_info):''}</p></div>`)+
+ `<div class="card"><h3>Grounding check</h3><div class="gc">
+   <div><b>${v.groundedSteps}/${nSteps}</b><span class="lbl">steps backed by the case they cite</span></div>
+   <div><b>${v.outside.length}</b><span class="lbl">citations to cases outside the retrieved context</span></div>
+   <div><b>${v.used.length}</b><span class="lbl">of ${supplied.length} supplied ${supplied.length===1?'case':'cases'} cited</span></div>
+   <div><b>${Math.round(v.score*100)}%</b><span class="lbl">grounding score</span></div></div>
+   ${v.outside.length?`<p class="lbl">Rejected citations: ${v.outside.map(esc).join(', ')}</p>`:''}</div>`+
+ (answerable?`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Reply to requester</h3><button class="small" id="cp">Copy reply</button></div><p class="lbl" style="margin:4px 0 0">${ans.reply?(mode==='mock'?'Mock reply':'Written by '+esc(modelName)):'Template reply'}${dec==='auto'?'':' · review before sending'}</p><div class="reply" id="rp"></div></div>`:'')+
+ ctxCards(ctx,v.used)+fbRow();
+ const rp=$('#rp');if(rp)rp.textContent=String(ans.reply||defaultReply(r,lead,who));
+ wire();logTicket(last);
+}
+
+function kbRender(){
+ const q=$('#kq').value.trim(),cat=$('#kc').value;
+ kbRows=q?TriageEngine.search(IDX,q,KB.cases.length).all.filter(x=>x.score>0 || x.case.id.toLowerCase().includes(q.toLowerCase())).map(x=>x.case):KB.cases;
+ if(cat==='imported')kbRows=kbRows.filter(c=>c.imported);
+ else if(cat)kbRows=kbRows.filter(c=>c.cat===cat);
+ const pages=Math.max(1,Math.ceil(kbRows.length/25));page=Math.min(page,pages-1);
+ $('#kn').textContent=`${kbRows.length} case${kbRows.length===1?'':'s'}${q?' ranked by match':''}`;
+ $('#kt').innerHTML=kbRows.slice(page*25,page*25+25).map(c=>{const u=safeUrl(c.url);return `<tr><td>${esc(c.id)}${c.imported?' <span class="imp">Imported</span>':''}<br>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${c.kba?'KBA '+esc(c.kba):'Source'}</a>`:esc(c.kba)}</td><td>${esc(KB.categories[c.cat]||c.cat)}</td><td><b style="font-weight:500">${esc(c.subject)}</b><br><span class="lbl">${esc(c.symptoms)}</span></td><td>${esc(c.fix)}</td></tr>`}).join('');
+ $('#kpg').textContent=`Page ${page+1} of ${pages}`;$('#kp').disabled=page===0;$('#kx').disabled=page>=pages-1;
+}
+$('#kq').addEventListener('input',()=>{page=0;kbRender()});$('#kc').addEventListener('change',()=>{page=0;kbRender()});
+$('#kp').addEventListener('click',()=>{page--;kbRender()});$('#kx').addEventListener('click',()=>{page++;kbRender()});
+
+async function renderHist(){
+ let h=[];try{h=await getTickets()}catch(e){$('#ht').innerHTML='<tr><td colspan="5" class="lbl">'+esc(e.message)+'</td></tr>';return}
+ const n=h.length,cnt=k=>h.filter(x=>x.decision===k).length,fb=h.filter(x=>x.feedback==='Resolved').length;
+ $('#hs').innerHTML=[['Tickets',n],['Auto-resolve',cnt('auto')],['Review',cnt('review')],['Escalated',cnt('escalate')],['Confirmed resolved',fb]].map(([l,v])=>`<div><span class="lbl">${l}</span><b style="font-size:28px">${v}</b></div>`).join('');
+ $('#ht').innerHTML=n?h.map(x=>`<tr${x.decision==='blocked'?' class="row-blocked"':''}><td>${esc(new Date(x.created_at).toLocaleString())}</td><td>${esc(x.text)}</td><td class="st-${esc(x.decision)}">${esc(DEC[x.decision]?.[0]||x.decision||'—')} · ${esc(x.confidence??'')}</td><td>${esc((x.case_ids||[]).join(' '))}</td><td>${esc(x.feedback||'—')}</td></tr>`).join(''):'<tr><td colspan="5" class="lbl">No tickets yet. Resolve one on the first tab.</td></tr>';
+}
+$('#hcopy').addEventListener('click',async()=>{let h=[];try{h=await getTickets()}catch(e){}const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=['when,ticket,raised_by,mode,decision,confidence,priority,case_ids,feedback',...h.map(x=>[x.created_at,x.text,x.raised_by,x.mode,x.decision,x.confidence,x.priority,(x.case_ids||[]).join(' '),x.feedback].map(q).join(','))].join('\n');try{await navigator.clipboard.writeText(csv);$('#hmsg').textContent='CSV copied'}catch(e){$('#hmsg').textContent='Copy blocked by the browser'}});
+
+function installKB(data){
+ KB=data;
+ IDX=TriageEngine.build(KB);
+ // Every area that has cases, with counts, including areas created by imports; empty areas are hidden.
+ const kept=$('#kc').value,count={};let imported=0;
+ for(const c of KB.cases){count[c.cat]=(count[c.cat]||0)+1;if(c.imported)imported++}
+ $('#kc').replaceChildren(new Option(`All issue areas (${KB.cases.length})`,''));
+ for(const [code,name] of Object.entries(KB.categories).sort())if(count[code])$('#kc').add(new Option(`${name} (${count[code]})`,code));
+ if(imported)$('#kc').add(new Option(`Imported cases (${imported})`,'imported'));
+ if([...$('#kc').options].some(o=>o.value===kept))$('#kc').value=kept;
+ page=0;
+ kbRender();
+}
+
+async function loadFiles(){
+ let d;try{const r=await fetch('/api/kb/files');if(!r.ok)throw 0;d=await r.json()}catch(e){$('#kf').hidden=true;return}
+ $('#kf').hidden=false;
+ const rows=[...d.source.map(f=>({...f,type:'Source CSV'})),...d.imported.map(f=>({...f,type:'Imported upload'}))];
+ $('#kfn').textContent=`${d.source.length} source file${d.source.length===1?'':'s'} · ${d.imported.length} upload${d.imported.length===1?'':'s'}`;
+ $('#kft').innerHTML=rows.map((f,i)=>`<tr><td>${esc(f.label)}<br><span class="lbl">${f.type}</span></td><td>${esc(f.area)}</td><td>${f.cases}</td><td>${d.canDelete?`<button class="small" data-del="${i}">Delete</button>`:''}</td></tr>`).join('')||'<tr><td colspan="4" class="lbl">No data files.</td></tr>';
+ $('#kft').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',async()=>{
+  const f=rows[Number(b.dataset.del)];
+  if(!confirm(`Delete ${f.label}? Its ${f.cases} case${f.cases===1?'':'s'} will be removed from the knowledge base. The file is moved to data/trash.`))return;
+  $('#kft').querySelectorAll('button').forEach(x=>x.disabled=true);$('#kfm').textContent='Deleting '+f.label+'…';
+  try{
+   const r=await fetch('/api/kb/files/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:f.kind,key:f.key})});
+   const out=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(out.error||'Could not delete the file.');
+   $('#kfm').textContent=`Deleted ${f.label}: ${out.removed} case${out.removed===1?'':'s'} removed. Recover it from ${out.trash}.`;
+   await refreshKB([]);
+  }catch(e){$('#kfm').textContent=e.message}
+  loadFiles();
+ }));
+}
+
+async function refreshKB(ids){
+ const r=await fetch('/kb.json');
+ if(!r.ok)throw new Error('Could not refresh the case list.');
+ const data=await r.json();
+ const added=new Set(ids);
+ data.cases.sort((a,b)=>Number(added.has(b.id))-Number(added.has(a.id)));
+ $('#kq').value='';
+ installKB(data);
+}
+
+// Knowledge base access: users and managers need an administrator's grant; only managers and admins upload.
+async function applyAccess(){
+ let u=null;try{u=(await (await fetch('/api/auth/me')).json()).user}catch(e){}
+ const has=!!u?.kbAccess,asked=u?.kb_access==='requested';
+ $('#kbv').hidden=!has;$('#kbgate').hidden=has;
+ $('#kbimp').hidden=!(u&&(u.role==='admin'||u.role==='manager'));
+ const hl=document.querySelector('nav a[href="#history"]');if(hl)hl.hidden=u?.role!=='admin';
+ const lock=document.querySelector('nav a[href="#knowledge-base"]');if(lock)lock.textContent=has?'Knowledge base':'Knowledge base \u{1F512}';
+ $('#kbgt').textContent=asked?'Access requested':'You do not have access yet';
+ $('#kbgp').textContent=asked?'An administrator has been asked. The knowledge base appears here once they grant access.':'The knowledge base is limited to people an administrator has given access. Ask for access and they can grant it, and revoke it later.';
+ $('#kbreq').hidden=asked;
+ return has;
+}
+$('#kbreq').addEventListener('click',async()=>{
+ $('#kbgm').textContent='';
+ try{const r=await fetch('/api/auth/kb-request',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const o=await r.json().catch(()=>({}));if(!r.ok)throw new Error(o.error||'Could not send the request.');await applyAccess()}
+ catch(e){$('#kbgm').textContent=e.message}
+});
+async function init(){
+ if(location.protocol==='file:'){
+  $('#out').innerHTML='<p>Open <a href="http://localhost:3000/">the app on localhost</a> after running <code>npm.cmd run local</code> in the project folder.</p>';
+  configureModel(null);return;
+ }
+ const health=fetch('/api/health').then(r=>r.ok?r.json():null).catch(()=>null);
+ const kb=fetch('/kb.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+ const [h,data]=await Promise.all([health,kb]);
+ configureModel(h);
+ installKB(data);
+ if(await applyAccess())loadFiles();else $('#kf').hidden=true;
+
+ document.querySelectorAll('#v-resolve .chip,#v-resolve .go').forEach(b=>b.disabled=false);
+ $('#webGo').hidden=!webEnabled;$('#webGo').disabled=false;
+ if(!$('#q').value)$('#q').value=SAMPLES[0];
+ run(false);
+}
+route();
+init().catch(()=>{$('#out').innerHTML='<p style="color:var(--bad)">The knowledge base could not be loaded. Check the server and reload.</p>'});
+}
+</script>
+</body>
+</html>

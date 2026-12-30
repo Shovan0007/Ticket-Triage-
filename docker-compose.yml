@@ -1,0 +1,20 @@
+# PostgreSQL 16 with the pgvector extension, for the knowledge base and ticket log.
+# Start: npm run db:up   Stop: npm run db:down   (data is kept in the pgdata volume)
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: ticketdesk-db
+    environment:
+      POSTGRES_USER: ticketdesk
+      POSTGRES_PASSWORD: ticketdesk
+      POSTGRES_DB: ticketdesk
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticketdesk -d ticketdesk"]
+      interval: 5s
+      retries: 10
+volumes:
+  pgdata:

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Users · Service Desk</title><link rel="icon" type="image/png" href="/favicon.ico">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#f4f7fb;color:#132b43;font:15px/1.55 "Segoe UI",sans-serif}
+header{background:#0c2340;color:white;padding:20px 0 32px}.wrap{width:min(1120px,92%);margin:auto}
+nav{display:flex;gap:24px;flex-wrap:wrap;align-items:center;margin-bottom:34px}nav b{margin-right:auto;font-size:17px}nav span{color:#ffb426}a{color:inherit}nav a{text-decoration:none}nav a:hover{text-decoration:underline}
+h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1px;margin:0}header p{color:#d2dfef;margin:6px 0 0}
+main{padding:22px 0 70px}.card{background:white;border:1px solid #d8e2ed;padding:clamp(16px,3vw,28px);border-radius:15px;box-shadow:0 4px 16px #122f4a05}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.muted{color:#526b82}
+input,select,button{font:inherit;border:1px solid #b8c9d9;background:white;color:inherit;border-radius:8px;padding:8px 12px}
+button{cursor:pointer;font-weight:600}button:hover{border-color:#2461ac;background:#eef5ff}button:disabled{opacity:.5;cursor:default}
+.facts{display:flex;gap:28px;margin:0 0 18px}.facts b{display:block;font-size:28px;line-height:1.2}
+table{width:100%;border-collapse:collapse;margin-top:14px}th,td{text-align:start;padding:10px 10px 10px 0;border-bottom:1px solid #e1e8ef;vertical-align:middle}th{font-weight:500;font-size:14px;color:#526b82}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:30px}
+.yes{background:#daf5ea;color:#116149}.no{background:#fff0ce;color:#814900}.admin{background:#e2eefc;color:#154f98}
+.acts{text-align:end;white-space:nowrap}.acts button+button{margin-left:8px}
+.manager{background:#fff0ce;color:#814900}.soft{background:#eef2f6;color:#526b82}
+select.role{padding:4px 8px}
+.create{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:0 0 18px;padding-bottom:18px;border-bottom:1px solid #e1e8ef}.create label{font-weight:600;font-size:14px}.create input,.create select{display:block;margin-top:4px}
+.danger{color:#902731}.danger:hover{border-color:#902731;background:#ffeded}
+#msg{margin:0 0 14px;padding:10px 14px;border-radius:9px;background:#e2eefc}#msg:empty{display:none}#msg.error{background:#ffeded;color:#902731}
+[hidden]{display:none!important}
+@media(max-width:640px){thead{display:none}tr{display:grid;grid-template-columns:1fr auto;padding:8px 0;border-bottom:1px solid #e1e8ef}td{border:0;padding:2px 0}}
+</style></head><body>
+<header><div class="wrap"><nav><b>Service Desk</b><a href="/#resolve">Resolve a ticket</a><a href="/#knowledge-base">Knowledge base</a><span id="who" style="color:#d2dfef"></span><a href="#" id="logout" hidden>Sign out</a></nav>
+<h1>Users</h1><p>Only verified users can use the Service Desk. Verify new accounts, set roles (admin, manager, user), grant or revoke knowledge base access, or delete an account.</p></div></header>
+<main class="wrap">
+  <p id="msg" role="status"></p>
+  <div class="card" id="panel" hidden>
+    <div class="facts" id="facts"></div>
+    <form class="create" id="create"><label>Username<input id="nu" required maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label>Password<input id="np" type="password" required minlength="8" maxlength="200" autocomplete="new-password"></label>
+      <label>Role<select id="nr"><option value="user">User</option><option value="manager">Manager</option><option value="admin">Admin</option></select></label>
+      <button id="nb" type="submit">Create verified account</button></form>
+    <div class="row"><input type="search" id="q" placeholder="Search usernames" aria-label="Search usernames" style="flex:1 1 220px">
+      <select id="show" aria-label="Show"><option value="">All users</option><option value="no">Unverified</option><option value="yes">Verified</option><option value="req">Knowledge base requests</option></select></div>
+    <table><thead><tr><th>Username</th><th>Role</th><th>Signed up</th><th>Status</th><th>Knowledge base</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let all=[];
+const say=(text,error)=>{$("msg").textContent=text;$("msg").className=error?"error":"";};
+const cell=(text,cls)=>{const td=document.createElement("td");if(cls){const s=document.createElement("span");s.className="pill "+cls;s.textContent=text;td.append(s);}else td.textContent=text;return td;};
+
+function render(){
+  const q=$("q").value.trim().toLowerCase(),show=$("show").value;
+  const verified=all.filter(u=>u.verified).length;
+  $("facts").replaceChildren(...[["Users",all.length],["Verified",verified],["Unverified",all.length-verified],["Managers",all.filter(u=>u.role==="manager").length],["KB requests",all.filter(u=>u.kb_access==="requested").length]].map(([l,v])=>{
+    const d=document.createElement("div"),b=document.createElement("b"),s=document.createElement("span");
+    b.textContent=v;s.className="muted";s.textContent=l;d.append(b,s);return d;}));
+  const shown=all.filter(u=>(!q||u.username.toLowerCase().includes(q))&&(!show||(show==="req"?u.kb_access==="requested":(show==="yes")===u.verified)));
+  $("rows").replaceChildren(...shown.map(u=>{
+    const tr=document.createElement("tr");
+    const btn=document.createElement("button");
+    btn.textContent=u.verified?"Unverify":"Verify";
+    btn.onclick=()=>toggle(u,btn);
+    const del=document.createElement("button");
+    del.textContent="Delete";del.className="danger";
+    del.disabled=u.id===me.id;if(del.disabled)del.title="You cannot delete your own account.";
+    del.onclick=()=>removeUser(u,del);
+    const roleCell=document.createElement("td");
+    if(u.id===me.id)roleCell.append(Object.assign(document.createElement("span"),{className:"pill admin",textContent:"Administrator"}));
+    else{const sel=document.createElement("select");sel.className="role";sel.setAttribute("aria-label","Role of "+u.username);
+      for(const [v,l] of [["user","User"],["manager","Manager"],["admin","Admin"]])sel.add(new Option(l,v,false,u.role===v));
+      sel.onchange=()=>change(u,"role",{role:sel.value},x=>x.username+" is now "+x.role+".");roleCell.append(sel);}
+    const accessCell=cell(u.role==="admin"?"Always":({granted:"Granted",requested:"Requested",none:"No access"})[u.kb_access],u.role==="admin"||u.kb_access==="granted"?"yes":u.kb_access==="requested"?"no":"soft");
+    const act=document.createElement("td");act.className="acts";
+    if(u.role!=="admin"&&u.id!==me.id){
+      const mk=(text,access,msg)=>{const b=document.createElement("button");b.textContent=text;b.onclick=()=>change(u,"kb-access",{access},x=>msg+x.username+".");return b};
+      if(u.kb_access==="granted")act.append(mk("Revoke access","none","Revoked knowledge base access for "));
+      else{act.append(mk("Grant access","granted","Granted knowledge base access to "));if(u.kb_access==="requested")act.append(mk("Deny","none","Denied knowledge base access for "));}
+    }
+    act.append(btn,del);
+    tr.append(cell(u.username),roleCell,
+      cell(new Date(u.created_at).toLocaleString()),cell(u.verified?"Verified":"Unverified",u.verified?"yes":"no"),accessCell,act);
+    return tr;}));
+  if(!shown.length){const tr=document.createElement("tr"),td=cell(all.length?"No users match.":"No users yet.");td.colSpan=6;td.className="muted";tr.append(td);$("rows").append(tr);}
+}
+async function toggle(u,btn){
+  btn.disabled=true;
+  try{
+    const r=await fetch("/api/admin/users/"+encodeURIComponent(u.id)+"/verified",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({verified:!u.verified})});
+    const out=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(out.error||"Could not update the user.");
+    Object.assign(u,out.user);
+    say((u.verified?"Verified ":"Unverified ")+u.username+".");
+  }catch(e){say(e.message,true);}
+  render();
+}
+// Role and knowledge base access changes return the updated user.
+async function change(u,path,body,done){
+  try{
+    const r=await fetch("/api/admin/users/"+encodeURIComponent(u.id)+"/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const out=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(out.error||"Could not update the user.");
+    Object.assign(u,out.user);say(done(u));
+  }catch(e){say(e.message,true);}
+  render();
+}
+$("create").onsubmit=async e=>{
+  e.preventDefault();$("nb").disabled=true;
+  try{
+    const r=await fetch("/api/admin/users/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("nu").value.trim(),password:$("np").value,role:$("nr").value})});
+    const out=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(out.error||"Could not create the account.");
+    all.push(out.user);$("nu").value=$("np").value="";say("Created "+out.user.username+" as "+out.user.role+". The account is verified. Give them the password.");
+  }catch(err){say(err.message,true);}
+  $("nb").disabled=false;render();
+};
+async function removeUser(u,btn){
+  if(!confirm("Delete "+u.username+"? Their account is removed permanently and they are signed out."))return;
+  btn.disabled=true;
+  try{
+    const r=await fetch("/api/admin/users/"+encodeURIComponent(u.id)+"/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+    const out=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(out.error||"Could not delete the user.");
+    all=all.filter(x=>x.id!==u.id);
+    say("Deleted "+u.username+".");
+  }catch(e){say(e.message,true);btn.disabled=false;}
+  render();
+}
+let me={};
+async function load(){
+  const session=await fetch("/api/auth/me").then(r=>r.json()).catch(()=>({}));
+  me=session.user||{};
+  if(!session.user){say("Sign in as an administrator to manage users.");$("msg").append(" ",Object.assign(document.createElement("a"),{href:"/login?next=/admin",textContent:"Sign in"}));return;}
+  $("who").textContent="Signed in as "+me.username;$("logout").hidden=false;
+  if(me.role!=="admin")return say("Only administrators can manage users. You are signed in as "+me.username+".",true);
+  const r=await fetch("/api/admin/users");const out=await r.json().catch(()=>({}));
+  if(!r.ok)return say(out.error||"Could not load users.",true);
+  all=out.users;$("panel").hidden=false;render();
+}
+$("q").oninput=$("show").onchange=render;
+$("logout").onclick=async e=>{e.preventDefault();await fetch("/api/auth/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});location.href="/login?next=/admin";};
+load();
+</script>
+</body></html>

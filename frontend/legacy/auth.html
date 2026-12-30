@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · Service Desk</title><link rel="icon" type="image/png" href="/favicon.ico">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#132b43;font:15px/1.55 "Segoe UI",sans-serif}
+header{background:#0c2340;color:white;padding:20px 0}.wrap{width:min(1120px,92%);margin:auto}
+nav{display:flex;gap:24px;flex-wrap:wrap;align-items:center}nav b{margin-right:auto;font-size:17px}nav span{color:#ffb426}a{color:inherit}nav a{text-decoration:none}nav a:hover{text-decoration:underline}
+main{width:min(420px,92%);margin:48px auto 70px}
+.card{background:white;border:1px solid #d8e2ed;padding:28px;border-radius:15px;box-shadow:0 4px 16px #122f4a05}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.5px}p{margin:0}.muted{color:#526b82}
+label{display:block;font-weight:600;font-size:14px;margin-top:16px}
+input{display:block;width:100%;font:inherit;border:1px solid #b8c9d9;border-radius:8px;padding:10px 13px;margin-top:4px}
+input:focus{outline:2px solid #154f98;outline-offset:1px}
+small{display:block;color:#526b82;font-size:13px;margin-top:4px}
+button{width:100%;margin-top:22px;font:inherit;font-weight:600;cursor:pointer;background:#154f98;color:white;border:1px solid #154f98;border-radius:8px;padding:11px}
+button:hover{background:#103f7a}button:disabled{opacity:.6;cursor:default}
+#msg{margin-top:16px;padding:10px 14px;border-radius:9px;background:#ffeded;color:#902731}#msg:empty{display:none}
+.switch{margin-top:18px;text-align:center}[hidden]{display:none!important}
+</style></head><body>
+<header><div class="wrap"><nav><b>Service Desk</b><a href="/#resolve">Resolve a ticket</a><a href="/#knowledge-base">Knowledge base</a></nav></div></header>
+<main><div class="card">
+  <h1 id="title">Sign in</h1>
+  <p class="muted" id="lead">Use your Service Desk account.</p>
+  <form id="form" novalidate>
+    <label>Username<input id="username" name="username" autocomplete="username" required maxlength="32" autocapitalize="off" spellcheck="false"></label>
+    <small id="userHint" hidden>3 to 32 letters, numbers, dots, dashes or underscores.</small>
+    <label>Password<input id="password" name="password" type="password" required maxlength="200"></label>
+    <small id="passHint" hidden>At least 8 characters.</small>
+    <label id="confirmRow" hidden>Confirm password<input id="confirm" type="password" autocomplete="new-password" maxlength="200"></label>
+    <label id="roleRow" hidden>Role<select id="role"><option value="user">User: resolve tickets</option><option value="manager">Manager: also upload cases for admin approval</option></select></label>
+    <small id="roleHint" hidden>An administrator can change your role. The knowledge base needs separate access, which you can request after signing in.</small>
+    <button id="submit" type="submit">Sign in</button>
+    <p id="msg" role="alert"></p>
+  </form>
+  <p class="switch muted" id="switch"></p>
+  <div id="pending" hidden>
+    <p style="margin-top:14px">An administrator has to verify your account before you can use the Service Desk. You can check again once they have.</p>
+    <button id="again" type="button">Check again</button>
+    <p class="switch"><a href="#" id="signout">Sign out</a></p>
+  </div>
+</div></main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const signup=location.pathname.startsWith("/signup");
+const adminLogin=location.pathname.startsWith("/admin/login");
+// Only same-site paths are accepted as the page to return to.
+const next=adminLogin?"/admin":(n=>/^\/(?!\/)/.test(n||"")&&!n.includes("\\")?n:"/")(new URLSearchParams(location.search).get("next"));
+const keep=next==="/"?"":"?next="+encodeURIComponent(next);
+const heading=signup?"Create an account":adminLogin?"Administrator sign-in":"Sign in";
+document.title=heading+" · Service Desk";
+$("title").textContent=heading;
+$("lead").textContent=signup?"Anyone can sign up. An administrator must verify your account before you can use the Service Desk.":adminLogin?"Sign in with an administrator account to manage users.":"Use your Service Desk account.";
+$("submit").textContent=signup?"Create account":adminLogin?"Sign in to the admin portal":"Sign in";
+$("password").autocomplete=signup?"new-password":"current-password";
+$("userHint").hidden=$("passHint").hidden=$("confirmRow").hidden=$("roleRow").hidden=$("roleHint").hidden=!signup;
+const link=(href,text)=>Object.assign(document.createElement("a"),{href,textContent:text});
+if(adminLogin)$("switch").append("Not an administrator? ",link("/login","Normal sign-in"));
+else{
+  $("switch").append(signup?"Already have an account? ":"No account? ",link((signup?"/login":"/signup")+keep,signup?"Sign in":"Create one"));
+  if(!signup){const p=document.createElement("p");p.style.marginTop="8px";p.append(link("/admin/login","Administrator sign-in →"));$("switch").append(p);}
+}
+
+$("form").onsubmit=async e=>{
+  e.preventDefault();
+  const username=$("username").value.trim(),password=$("password").value;
+  $("msg").textContent="";
+  if(!username||!password)return $("msg").textContent="Enter a username and password.";
+  if(signup&&password!==$("confirm").value)return $("msg").textContent="The passwords do not match.";
+  $("submit").disabled=true;
+  try{
+    const r=await fetch("/api/auth/"+(signup?"signup":"login"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(adminLogin?{username,password,admin:true}:signup?{username,password,role:$("role").value}:{username,password})});
+    const out=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(out.error||"Something went wrong. Try again.");
+    location.href=next;
+  }catch(err){$("msg").textContent=err.message;$("submit").disabled=false;}
+};
+const me=()=>fetch("/api/auth/me").then(r=>r.json()).then(d=>d.user).catch(()=>null);
+const allowed=u=>u&&(u.verified||u.role==="admin");
+if(location.pathname.startsWith("/pending")){
+  // Waiting for an administrator: no form, just a way to check again or sign out.
+  document.title="Waiting for approval · Service Desk";
+  $("title").textContent="Waiting for approval";
+  $("form").hidden=$("switch").hidden=true;
+  me().then(u=>{
+    if(!u)return location.replace("/login");
+    if(allowed(u))return location.replace("/");
+    $("lead").textContent="Signed in as "+u.username+".";$("pending").hidden=false;
+  });
+  $("again").onclick=async()=>{
+    const u=await me();
+    if(allowed(u))return location.replace("/");
+    if(!u)return location.replace("/login");
+    $("again").textContent="Not verified yet · Check again";
+  };
+  $("signout").onclick=async e=>{e.preventDefault();await fetch("/api/auth/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});location.replace("/login");};
+}else me().then(u=>{
+  if(adminLogin&&u?.role==="admin")return location.replace("/admin");
+  if(u){$("msg").style.cssText="background:#e2eefc;color:#132b43";$("msg").textContent="You are signed in as "+u.username+". Submitting signs in with another account.";}
+});
+</script>
+</body></html>

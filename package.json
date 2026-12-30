@@ -1,0 +1,43 @@
+{
+  "name": "sap-ticket-triage-agent",
+  "version": "0.3.0",
+  "description": "RAG ticket triage & resolution agent for SAP SuccessFactors: Postgres + pgvector hybrid retrieval, local embeddings, grounded Qwen 2.5 1.5B answers",
+  "main": "backend/server.js",
+  "private": true,
+  "scripts": {
+    "build:kb": "node scripts/build-kb.js",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:load": "node scripts/load-db.js",
+    "setup": "npm run build:kb && npm run db:load",
+    "users": "node scripts/users.js",
+    "build": "next build frontend",
+    "start": "node backend/server.js",
+    "local": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/start-local.ps1",
+    "searxng": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/searxng.ps1",
+    "searxng:setup": "node scripts/searxng-setup.js",
+    "dev": "node scripts/dev.js",
+    "dev:mock": "node backend/server.js --mock",
+    "dev:web": "node -e \"process.env.NEXT_DEV='1';require('./backend/server').start()\"",
+    "test": "node --test \"tests/*.test.js\"",
+    "setup:app": "node installer/install.js",
+    "package": "node installer/package.js",
+    "report": "node scripts/build-report.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite-pgvector": "0.1.3",
+    "@electric-sql/pglite-socket": "0.3.4",
+    "@huggingface/transformers": "^4.3.2",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0",
+    "unpdf": "^3.1.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  }
+}

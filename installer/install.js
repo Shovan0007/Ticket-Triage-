@@ -11,6 +11,7 @@ const os = require("os");
 const path = require("path");
 const readline = require("readline");
 const { spawn, spawnSync } = require("child_process");
+const { selectAdminPassword } = require("./admin-password");
 
 const root = path.join(__dirname, "..");
 process.chdir(root);
@@ -21,7 +22,9 @@ const MODEL = process.env.OLLAMA_MODEL || "qwen2.5:1.5b";
 const DB_PORT = Number(process.env.PGLITE_PORT || 55439);   // override only for testing beside a running copy
 const DB_URL = `postgres://postgres@127.0.0.1:${DB_PORT}/postgres`;
 const NO_START = process.argv.includes("--no-start");
-const ADMIN = { user: "admin", pass: "root" };
+const ADMIN_USER = "admin";
+const suppliedAdminPassword = process.env.INSTALL_ADMIN_PASSWORD;
+delete process.env.INSTALL_ADMIN_PASSWORD; // Do not pass an installer secret to unrelated subprocesses.
 const STATE = path.join(root, ".local", "install-state.json");
 
 // ---------- terminal helpers ----------
@@ -304,9 +307,10 @@ step("kb", "Build the knowledge base", "Reads the 10 raw issue CSVs (500 solved 
 });
 
 step("admin", "Create the administrator account", "The account you sign in with. It approves new users and knowledge-base uploads.", async () => {
+  const password = await selectAdminPassword({ supplied: suppliedAdminPassword, interactive: !YES && process.stdin.isTTY && process.stdout.isTTY, warn });
   await startDb();
-  run(process.execPath, ["installer/create-admin.js", ADMIN.user, ADMIN.pass], { env: { DATABASE_URL: DB_URL } });
-  ok(`Administrator account ready:  username ${bold(ADMIN.user)}  password ${bold(ADMIN.pass)}`);
+  run(process.execPath, ["installer/create-admin.js"], { input: password, stdio: ["pipe", "inherit", "inherit"], env: { DATABASE_URL: DB_URL } });
+  ok(`Administrator ${ADMIN_USER} configured. Keep your chosen password private.`);
 });
 
 step("gate1", "Train Gate 1", "Trains the ticket classifier (genuine / unclear / unrelated / nonsense / unsafe) from the bundled training tickets. Takes 1 to 3 minutes.", async () => {
@@ -358,15 +362,19 @@ async function main() {
     say();
     say(cyan(bold(`[${i + 1}/${steps.length}] ${s.title}`)));
     info(s.why);
-    if (skipDone && state[s.id]?.done && s.id !== "python") { ok("Already done"); continue; }
+    if (skipDone && state[s.id]?.done && s.id !== "python" && (s.id !== "admin" || state.admin.securePassword === true)) { ok("Already done"); continue; }
     for (;;) {
       try {
         const result = await s.fn();
-        if (result !== "skipped") markDone(s.id);
+        if (result !== "skipped") markDone(s.id, s.id === "admin" ? { securePassword: true } : {});
         break;
       } catch (e) {
         say(red("  ✖ " + e.message));
-        if (YES) { if (s.optional) { warn("Skipping this optional step."); break; } throw e; }
+        if (YES || !process.stdin.isTTY) { if (s.optional) { warn("Skipping this optional step."); break; } throw e; }
+        if (s.id === "admin") {
+          if (await choose("  Administrator setup is required. What would you like to do?", ["Try again", "Quit and resume later"]) === 0) continue;
+          throw Object.assign(new Error("Installation stopped."), { quiet: true });
+        }
         const options = ["Try again", s.optional ? "Skip this step" : "Skip this step (the app may not work)", "Quit (run the installer again later to resume)"];
         const c = await choose("  What would you like to do?", options);
         if (c === 0) continue;
@@ -398,12 +406,12 @@ function finish() {
     bold("Stop:            ") + "press Ctrl+C in the app's window",
     "",
     yellow(bold("ADMINISTRATOR SIGN-IN")),
-    yellow(bold(`   Username:  ${ADMIN.user}`)),
-    yellow(bold(`   Password:  ${ADMIN.pass}`)),
+    yellow(bold(`   Username:  ${ADMIN_USER}`)),
+    "   Password: the one you chose during installation",
     "",
     "Sign in, then open Administration to approve colleagues who sign up.",
     "Change the admin password for shared use:",
-    dim(`   node scripts/users.js password ${ADMIN.user} <new password>`),
+    dim("   node installer/create-admin.js"),
     "",
     "Full guide: docs/INSTALL.md",
   ], green);

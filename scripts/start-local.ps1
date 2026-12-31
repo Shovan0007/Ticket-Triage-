@@ -1,7 +1,7 @@
 # Use the portable demo already provisioned in this workspace.
-# The app listens on the network (colleagues open http://<this PC's IP>:3000); -LocalOnly keeps it on this PC.
+# The app listens locally by default; -AllowLan opts into trusted network access.
 # Ollama and the database always stay on 127.0.0.1.
-param([switch]$NoBrowser, [switch]$LocalOnly)
+param([switch]$NoBrowser, [switch]$LocalOnly, [switch]$AllowLan)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $env:OLLAMA_NO_CLOUD = '1'
@@ -51,7 +51,7 @@ if (!(Test-LocalPort 3000)) {
         & npm.cmd run build *> .local\next-build.log
         if ($LASTEXITCODE) { Write-Warning 'Next.js build failed (see .local\next-build.log): the app compiles pages on demand instead.' }
     }
-    $appArgs = @('backend/server.js'); if ($LocalOnly) { $appArgs += '--local' }
+    $appArgs = @('backend/server.js'); if ($AllowLan -and !$LocalOnly) { $appArgs += '--lan' } else { $appArgs += '--local' }
     Start-Process node -ArgumentList $appArgs -WindowStyle Hidden -RedirectStandardOutput .local\app.out.log -RedirectStandardError .local\app.err.log
 }
 Wait-LocalService 3000 'app'
@@ -73,7 +73,7 @@ Write-Host "INK Service Desk | Ollama $model | $($health.cases) cases"
 Write-Host ("Web search    " + $(if ($health.web.reachable) { "SearXNG on $($health.web.url)" } else { 'off (KB only)' }))
 Write-Host "Application   $url"
 Write-Host "Architecture  $url/architecture"
-if (!$LocalOnly) {
+if ($AllowLan -and !$LocalOnly) {
     # Addresses colleagues on the same network can use (needs the firewall rule in README > Network access).
     $ips = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
         Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' -and $_.PrefixOrigin -ne 'WellKnown' } |

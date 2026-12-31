@@ -8,9 +8,9 @@ A ticket can be typed, read from a **screenshot** of an error message, or **spok
 
 [Project structure](docs/FILES.md) · [Local architecture diagram](frontend/legacy/Architecture-Qwen.html) · [Technical report (PDF)](docs/SAP-Ticket-Triage-Agent-Technical-Report.pdf): its source is [`docs/technical-report.html`](docs/technical-report.html); after editing it, run `npm run report` to print a fresh PDF.
 
-**Install on a new machine (Windows, macOS, Linux):** unzip the package and run `install.cmd` (Windows), `install.command` (macOS) or `./install.sh` (Linux). The interactive installer sets up everything and creates the administrator account: **username `admin`, password `root`**. See [docs/INSTALL.md](docs/INSTALL.md). Build the package with `npm run package` (writes `dist/SAP-Ticket-Triage-Agent-Installer.zip`: code plus the raw issue CSVs and Gate 1 training tickets only).
+**Install on a new machine (Windows, macOS, Linux):** unzip the package and run `install.cmd` (Windows), `install.command` (macOS) or `./install.sh` (Linux). The interactive installer sets up everything and creates the administrator account: **username `admin`, with a unique password chosen during setup**. See [docs/INSTALL.md](docs/INSTALL.md). Build the package with `npm run package` (writes `dist/SAP-Ticket-Triage-Agent-Installer.zip`: code plus the raw issue CSVs and Gate 1 training tickets only).
 
-**Run it:** `npm run dev` starts Ollama (Qwen), the database, SearXNG and the app in your terminal and opens nothing else. Open http://localhost:3000. Press **Ctrl+C** to stop everything it started. Service logs go to `.local/*.log`; pass app flags after `--`, e.g. `npm run dev -- --local` to keep it on this PC.
+**Run it:** `npm run dev` starts Ollama (Qwen), the database, SearXNG and the app in your terminal and opens nothing else. Open http://localhost:3000. Press **Ctrl+C** to stop everything it started. Service logs go to `.local/*.log`; pass app flags after `--`, the default is local-only; `npm run dev -- --lan` opts into trusted LAN access.
 
 ## Frontend
 
@@ -274,7 +274,7 @@ Other details:
 
 ### Network access
 
-`npm run local` serves the app on every network interface, so colleagues on the same network can open `http://<this PC's IP>:3000`. The launcher prints the address (for example `http://192.168.29.211:3000`). Ollama and the database stay on 127.0.0.1. Use `npm run local -- -LocalOnly`, or `node backend/server.js --local`, to keep the app on this PC only.
+`npm run local -- -AllowLan` explicitly serves the app on every network interface, so colleagues on the same network can open `http://<this PC's IP>:3000`. The launcher prints the address (for example `http://192.168.29.211:3000`). Ollama and the database stay on 127.0.0.1. The default `npm run local` or `node backend/server.js` stays on this PC. To share remotely, use authenticated, invite-only access, not a plain public tunnel.
 - **Firewall:** Windows must allow inbound TCP for `node.exe`. On this machine the Node.js rule already allows it. Otherwise, run this in an administrator PowerShell: `New-NetFirewallRule -DisplayName "INK Service Desk 3000" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow`.
 - **Plain HTTP:** traffic is not encrypted, so passwords cross the network in clear text. Use it only on a trusted office network. Browsers also refuse microphone access on plain http away from `localhost`, so colleagues use **Attach audio** instead of **Speak ticket**.
 - **IP address:** the address can change when the PC reconnects. Check the launcher output again if colleagues lose the page.

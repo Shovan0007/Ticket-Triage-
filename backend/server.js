@@ -512,8 +512,8 @@ async function start(port = PORT) {
   if (!(await gate1Feedback.init())) console.error("[gate1-feedback] tables unavailable: Gate 1 monitoring and the review queue are off");
   retrain.init(rag.kb);
   nextHandler = await startNext();
-  // --local keeps the app on this machine; otherwise colleagues reach it at http://<this PC's IP>:3000.
-  const host = process.argv.includes("--local") ? "127.0.0.1" : "0.0.0.0";
+  // Local-only by default; explicit --lan permits colleagues on a trusted network.
+  const host = require("./src/listen-host").listenHost(process.argv);
   await new Promise(r => server.listen(port, host, r));
   return server;
 }

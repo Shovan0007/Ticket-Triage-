@@ -5,10 +5,10 @@
 > | | |
 > |---|---|
 > | **Username** | **`admin`** |
-> | **Password** | **`root`** |
+> | **Password** | Your unique password (chosen during installation) |
 >
 > The installer creates this account. Use it to sign in the first time, approve colleagues who sign up, and approve knowledge-base uploads.
-> If other people can reach your computer, **change the password** after installing (see [Change the admin password](#change-the-admin-password)).
+> If upgrading an older installation, rotate its administrator password before any remote access (see [Change the admin password](#change-the-admin-password)).
 
 The agent resolves SAP SuccessFactors support tickets. It uses a local AI model (Qwen, through Ollama), a knowledge base of 500 solved cases, and optional search of official SAP documentation. **Everything runs on your computer**: no account, API key or cloud service is needed.
 
@@ -35,7 +35,7 @@ The installer checks for the rest and helps you install anything missing:
    - **Windows:** double-click **`install.cmd`**
    - **macOS:** double-click **`install.command`**. If macOS blocks it, right-click it, choose **Open**, then **Open** again.
    - **Linux:** open a terminal in the folder and run **`./install.sh`** (or `bash install.sh`)
-3. **Follow the prompts.** Before each step the installer says what it does and why. Press **Enter** to accept the suggested answer.
+3. **Follow the prompts.** Before each step the installer says what it does and why. Press **Enter** to accept the suggested answer, except at administrator setup: choose and confirm a unique password of 12–200 characters. Input is hidden, and the password is never printed. For unattended installation, supply the password through the `INSTALL_ADMIN_PASSWORD` environment variable (from a secret manager or a secure parent process); there is no fallback password.
 
 | Step | What happens |
 |---|---|
@@ -47,27 +47,27 @@ The installer checks for the rest and helps you install anything missing:
 | 6. Download the Qwen model | Downloads `qwen2.5:1.5b` (about 1 GB, once) |
 | 7. Write the configuration | Creates `.env` with the local settings |
 | 8. Build the knowledge base | Loads the 10 issue CSVs (500 cases) into the local pgvector database and embeds them |
-| 9. Create the administrator account | Creates **`admin`** / **`root`** |
+| 9. Create the administrator account | Creates or resets **`admin`** using the unique password you choose |
 | 10. Train Gate 1 | Trains the ticket classifier from the bundled training tickets (1 to 3 minutes) |
 | 11. Set up web search (optional) | Installs SearXNG so the agent can search SAP documentation. You can skip it. |
 | 12. Build the website | Compiles the web interface |
 
 **Screenshots and voice** need no extra install step. Their packages come with step 3, and each downloads one small model file the first time it is used: about 5 MB for reading screenshots (`.local/ocr`) and about 42 MB for speech (`.cache/models`). After that they work offline. On a computer that will have no internet, use one screenshot and one audio file once while online.
 
-If a step fails, the installer shows the error and lets you **try again**, **skip** the step, or **quit**. It remembers finished steps: run it again and it offers to skip them.
+If a step fails, the installer shows the error and lets you **try again**, **skip** the step, or **quit**. Administrator setup is mandatory and cannot be skipped on failure. It remembers finished steps: run it again and it offers to skip them. An older installation must complete the new password step when upgraded; a completed secure administrator step is preserved when you skip finished steps.
 
-When it finishes, it shows the admin sign-in again and asks whether to start the app.
+When it finishes, it shows the administrator username but not the password and asks whether to start the app.
 
 ## Start and stop
 
 - **Start:** double-click **`start.cmd`** (Windows) or **`start.command`** (macOS), or run **`./start.sh`** (Linux). From a terminal, `npm run dev` does the same.
 - Wait for **`Everything is running: http://localhost:3000`**, then open **http://localhost:3000** in your browser.
-- Sign in as **`admin`** / **`root`**.
+- Sign in as **`admin`** with the password you chose.
 - **Stop:** press **Ctrl+C** in that window. It stops the app, the database, Ollama and web search.
 
 ## First steps in the app
 
-1. Sign in with **`admin`** / **`root`**.
+1. Sign in with **`admin`** and the password you chose.
 2. **Resolve a ticket:** type or pick a sample ticket and press **Resolve ticket**. An animated agent in the **Progress** box shows each step. You will see the decision (auto-resolve, review, escalate or BLOCKED), the cited cases and a draft reply. **Search the web** (shown when web search is installed) skips the knowledge base and searches official SAP documentation.
 3. **Screenshots and voice:** under the ticket box, **Attach screenshot** reads an error message from an image, and **Speak ticket** or **Attach audio** turns speech into a ticket. Qwen drafts a clean ticket into the box and you choose **Qwen's draft** or the text exactly as read, then press **Resolve ticket**.
 4. **Knowledge base:** browse the 500 cases. Only administrators see it at first; managers and users request access and an administrator grants or revokes it.
@@ -78,15 +78,17 @@ When it finishes, it shows the admin sign-in again and asks whether to start the
 
 ## Colleagues on the same network
 
-The app listens on your network address, so colleagues can open `http://<your computer's IP>:3000`. Find your IP with `ipconfig` (Windows) or `ifconfig` / `ip addr` (macOS, Linux). Your firewall may need to allow port 3000. To keep it on your computer only, start it with `npm run dev -- --local`.
+The app listens only on your computer by default. For a trusted private network, explicitly start with `npm run dev -- --lan` (or Windows `npm run local -- -AllowLan`); colleagues can then open `http://<your computer's IP>:3000`. Find your IP with `ipconfig` (Windows) or `ifconfig` / `ip addr` (macOS, Linux). Do not open the firewall to the public internet. For remote demos, keep the app local and use an authenticated email-restricted tunnel with approved demo data. A plain public tunnel is not private, even when the app binds to localhost.
 
 ## Change the admin password
 
-With the app stopped or running, open a terminal in the app folder and run:
+Stop any external tunnel before changing credentials. With the local database running (for example, start the app locally), open a terminal in the app folder and run:
 
 ```
-node scripts/users.js password admin <new password>
+node installer/create-admin.js
 ```
+
+Enter and confirm the new password at the hidden prompt. For an installation that was previously exposed with an older password, stop the app after rotation and invalidate existing sessions by replacing the local `.local/session.key` (or rotating your configured `SESSION_SECRET`, if set); this signs out all users. Review approved accounts before reopening remote access.
 
 Other account commands: `node scripts/users.js list`, `create <name> <password> --admin --verified` (add `--manager` for a manager), `admin <name>`, `manager <name>`, `user <name>` (set the role), `access <name> grant|revoke` (knowledge base access) and `delete <name>`.
 

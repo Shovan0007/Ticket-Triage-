@@ -393,7 +393,7 @@ svg .ar.da{stroke-dasharray:5 5}
 <tr><td>Passwords</td><td>scrypt with a random salt per user, stored as <code>scrypt$N$r$p$salt$hash</code> and compared in constant time.</td></tr>
 <tr><td>Sessions</td><td>A signed HttpOnly cookie valid for 7 days, keyed by <code>SESSION_SECRET</code> or a generated local key. Deleted or unverified users lose access on their next request.</td></tr>
 <tr><td>Access states</td><td>Signed out: login page or HTTP 401. Unverified: pending page or HTTP 403. Only the sign-in pages, authentication endpoints, health check and static assets are public.</td></tr>
-<tr><td>Administration</td><td>A separate administrator sign-in. Administrators cannot delete themselves or the last administrator. The installer creates <code>admin</code> with the password <code>root</code>; the command-line tool manages users and access.</td></tr>
+<tr><td>Administration</td><td>A separate administrator sign-in. Administrators cannot delete themselves or the last administrator. The installer creates <code>admin</code> with a unique password chosen during setup; the command-line tool manages users and access.</td></tr>
 <tr><td>Sign-in throttling</td><td>After 10 failed sign-ins in 15 minutes for an address and username, further attempts are refused for the rest of the window.</td></tr>
 </tbody></table>
 <h3><span class="n">16.3</span>Request handling</h3>

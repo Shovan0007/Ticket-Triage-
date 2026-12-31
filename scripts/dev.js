@@ -4,7 +4,7 @@
 //   SearXNG        127.0.0.1:8888    log: .local/searxng.*.log   (optional; WEB_SEARCH=0 skips it)
 //   App            http://localhost:3000   (output shown here)
 // A service that is already running is reused and left running on exit; everything this
-// script starts is stopped on Ctrl+C. Extra arguments go to backend/server.js, e.g. npm run dev -- --local
+// script starts is stopped on Ctrl+C. Extra arguments go to backend/server.js, e.g. npm run dev -- --lan (trusted LAN only)
 const { spawn, spawnSync } = require("child_process");
 const fs = require("fs");
 const net = require("net");
